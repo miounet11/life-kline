@@ -136,7 +136,7 @@ const ExperienceChartPage: React.FC = () => {
       const nextResult = await buildExperienceChart(input);
       setResult(nextResult);
       setSelectedPoint(nextResult.currentPoint);
-      window.requestAnimationFrame(() => document.getElementById('experience-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      setTimeout(() => document.getElementById('experience-report')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     } catch (generationError) {
       console.error(generationError);
       setError('生成失败，请检查出生日期和时间后重试。');
@@ -192,6 +192,10 @@ const ExperienceChartPage: React.FC = () => {
           <a href="#experience-report">查看图表</a>
           <Link to="/legacy">原版深度分析</Link>
         </nav>
+        <div className="md:hidden flex items-center gap-3">
+          <a href="#create" className="text-xs font-medium text-[#3c4649] px-3 py-2 border border-[rgba(31,41,43,0.2)] rounded">开始</a>
+          {result && <a href="#experience-report" className="text-xs font-medium text-[#b4412e] px-3 py-2 border border-[rgba(180,65,46,0.25)] rounded">图表</a>}
+        </div>
       </header>
 
       <main id="top">
@@ -202,7 +206,7 @@ const ExperienceChartPage: React.FC = () => {
             <p>沿用原来的人生 K 线逻辑，再加入你亲自记录的重要经历。生辰决定底图，真实经历校准走势，一眼看见自己的高点、低谷和转折。</p>
             <div className="experience-hero-actions">
               <a href="#create" className="experience-primary">生成我的经验图 <ArrowRight size={18} /></a>
-              <button type="button" onClick={fillExample} className="experience-secondary">先看示例</button>
+              <button type="button" onClick={fillExample} className="experience-secondary" aria-label="填充示例数据">先看示例</button>
             </div>
             <div className="experience-proof-row">
               <span><b>01</b> 四柱与大运底图</span>
@@ -263,7 +267,7 @@ const ExperienceChartPage: React.FC = () => {
                 {input.experiences.map((experience, index) => (
                   <article key={experience.id} className="experience-entry">
                     <div className="experience-entry-index">{String(index + 1).padStart(2, '0')}</div>
-                    <label><span>年份</span><input type="number" value={experience.year} onChange={event => updateExperience(experience.id, 'year', Number(event.target.value))} /></label>
+                    <label><span>年份</span><input type="number" inputMode="numeric" pattern="[0-9]*" value={experience.year} onChange={event => updateExperience(experience.id, 'year', Number(event.target.value))} /></label>
                     <label className="experience-entry-title"><span>发生了什么</span><input value={experience.title} onChange={event => updateExperience(experience.id, 'title', event.target.value)} placeholder="例如：第一次创业、离开家乡、事业转型" /></label>
                     <label><span>对你的影响</span><select value={experience.impact} onChange={event => updateExperience(experience.id, 'impact', Number(event.target.value) as ExperienceImpact)}>{impactOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                     <label><span>类别</span><select value={experience.category} onChange={event => updateExperience(experience.id, 'category', event.target.value)}><option>成长</option><option>求学</option><option>事业</option><option>家庭</option><option>关系</option><option>财富</option><option>健康</option><option>迁移</option></select></label>
@@ -277,7 +281,7 @@ const ExperienceChartPage: React.FC = () => {
             {error && <div className="experience-error">{error}</div>}
             <div className="experience-submit-row">
               <div><Sparkles size={18} /><span>自动计算四柱、大运与100年趋势，经历会直接校准对应年份。</span></div>
-              <button type="submit" className="experience-generate" disabled={loading}>{loading ? <><Loader2 size={18} className="animate-spin" /> 正在生成</> : <><LineChart size={18} /> 生成人生经验图</>}</button>
+              <button type="submit" className="experience-generate" disabled={loading} aria-label="生成人生经验图">{loading ? <><Loader2 size={18} className="animate-spin" /> 正在计算四柱与K线...</> : <><LineChart size={18} /> 生成人生经验图</>}</button>
             </div>
           </form>
         </section>
@@ -285,7 +289,7 @@ const ExperienceChartPage: React.FC = () => {
         {result && (
           <section id="experience-report" className="experience-report-section" ref={reportRef}>
             <div className="experience-report-toolbar no-capture">
-              <button type="button" onClick={exportImage} disabled={exporting}>{exporting ? <Loader2 size={17} className="animate-spin" /> : <Camera size={17} />} 保存为图片</button>
+              <button type="button" onClick={exportImage} disabled={exporting}>{exporting ? <><Loader2 size={17} className="animate-spin" /> 正在导出...</> : <><Camera size={17} /> 保存为图片</>}</button>
               <button type="button" onClick={resetAll}><RotateCcw size={17} /> 重新生成</button>
             </div>
 

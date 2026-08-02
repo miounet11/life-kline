@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   ComposedChart,
   Bar,
@@ -46,7 +46,7 @@ const CustomTooltip = ({ active, payload }: any) => {
     const data = payload[0].payload as KLinePoint;
     const isUp = data.close >= data.open;
     return (
-      <div className="bg-white/95 backdrop-blur-sm p-5 rounded-xl shadow-2xl border border-gray-200 z-50 w-[90vw] max-w-[320px] md:max-w-[400px]">
+      <div className="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-xl shadow-2xl border border-gray-200 z-50 w-[88vw] max-w-[300px] sm:max-w-[320px] md:max-w-[400px]">
         {/* Header */}
         <div className="flex justify-between items-start mb-3 border-b border-gray-100 pb-2">
           <div>
@@ -257,8 +257,6 @@ const CrosshairCursor = (props: any) => {
 };
 
 const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYearClick }) => {
-  const [brushDomain, setBrushDomain] = useState<[number, number] | null>(null);
-
   // Calculate Da Yun background zones
   const daYunZones = useMemo<DaYunZone[]>(() => {
     if (!data || data.length === 0) return [];
@@ -333,11 +331,11 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
   }
 
   return (
-    <div className="w-full h-[400px] sm:h-[500px] lg:h-[650px] bg-white p-2 md:p-6 rounded-xl border border-gray-200 shadow-sm relative">
+    <div className="w-full h-[380px] sm:h-[500px] lg:h-[650px] bg-white p-2 sm:p-4 md:p-6 rounded-xl border border-gray-200 shadow-sm relative">
       {/* Header with Legend */}
       <div className="mb-4 flex flex-wrap justify-between items-center px-2 gap-2">
-        <h3 className="text-xl font-bold text-gray-800 font-serif-sc">人生流年大运K线图</h3>
-        <div className="flex flex-wrap gap-2 md:gap-4 text-xs font-medium">
+        <h3 className="text-lg sm:text-xl font-bold text-gray-800 font-serif-sc">人生流年大运K线图</h3>
+        <div className="flex flex-wrap gap-1.5 sm:gap-2 md:gap-4 text-[10px] sm:text-xs font-medium">
           <span className="flex items-center text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
             <div className="w-2 h-2 bg-emerald-500 mr-2 rounded-full"></div> 吉运 (涨)
           </span>
@@ -356,7 +354,7 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
       <ResponsiveContainer width="100%" height="85%">
         <ComposedChart
           data={transformedData}
-          margin={{ top: 30, right: 10, left: 0, bottom: 50 }}
+          margin={{ top: 20, right: 8, left: -5, bottom: 45 }}
           onClick={(e) => {
             if (e?.activePayload?.[0]?.payload && onYearClick) {
               onYearClick(e.activePayload[0].payload.year);
@@ -500,7 +498,7 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
           {/* Brush for zoom/pan */}
           <Brush
             dataKey="age"
-            height={30}
+            height={26}
             stroke="#6366f1"
             fill="#f5f3ff"
             startIndex={defaultBrushIndex.start}
@@ -512,8 +510,8 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
       </ResponsiveContainer>
 
       {/* Instruction hint */}
-      <p className="text-center text-xs text-gray-400 mt-1">
-        拖动底部滑块可缩放查看 • 点击K线可查看月度详情
+      <p className="text-center text-[10px] sm:text-xs text-gray-400 mt-1">
+        拖动底部滑块可缩放查看 · 点击任意K线柱查看该年详情
       </p>
     </div>
   );

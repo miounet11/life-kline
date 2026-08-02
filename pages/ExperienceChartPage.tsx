@@ -9,6 +9,7 @@ import {
   Clock3,
   Compass,
   LineChart,
+  Link2,
   Loader2,
   RotateCcw,
   Sparkles,
@@ -63,6 +64,14 @@ const scoreTone = (score: number) => score >= 70
     ? 'text-[#2f6f73]'
     : 'text-[#53616a]';
 
+const PRESET_EXPERIENCES = [
+  { label: '＋ 求学突破', category: '求学', impact: 1 as ExperienceImpact, title: '重要求学阶段与方向选定' },
+  { label: '＋ 事业转型', category: '事业', impact: -1 as ExperienceImpact, title: '经历事业调整与方向重选' },
+  { label: '＋ 突破上升', category: '事业', impact: 2 as ExperienceImpact, title: '能力与资源形成复利上升' },
+  { label: '＋ 居住/迁移', category: '迁移', impact: 1 as ExperienceImpact, title: '独立生活或城市迁移' },
+  { label: '＋ 成长低谷', category: '成长', impact: -2 as ExperienceImpact, title: '承受重大压力并沉淀积累' },
+];
+
 const pointLabel = (point: KLinePoint) => `${point.year}年 · ${point.age}岁`;
 
 const ExperienceChartPage: React.FC = () => {
@@ -100,6 +109,25 @@ const ExperienceChartPage: React.FC = () => {
       ...previous,
       experiences: previous.experiences.filter(item => item.id !== id),
     }));
+  };
+
+  const addPresetExperience = (preset: typeof PRESET_EXPERIENCES[0]) => {
+    setInput(previous => {
+      const year = previous.experiences.length > 0 
+        ? previous.experiences[previous.experiences.length - 1].year + 1 
+        : currentYear - 2;
+      return {
+        ...previous,
+        experiences: [
+          ...previous.experiences,
+          {
+            ...createExperience(year, preset.title),
+            category: preset.category,
+            impact: preset.impact,
+          }
+        ]
+      };
+    });
   };
 
   const fillExample = () => {
@@ -148,6 +176,11 @@ const ExperienceChartPage: React.FC = () => {
   const handleYearClick = (year: number) => {
     const point = result?.chartData.find(item => item.year === year) || null;
     setSelectedPoint(point);
+    if (point) {
+      setTimeout(() => {
+        document.getElementById('year-detail-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    }
   };
 
   const exportImage = async () => {
@@ -262,6 +295,14 @@ const ExperienceChartPage: React.FC = () => {
                 <button type="button" className="experience-add-button" onClick={() => setInput(previous => ({ ...previous, experiences: [...previous.experiences, createExperience()] }))}><CirclePlus size={16} /> 添加经历</button>
               </div>
 
+              <div className="experience-presets flex flex-wrap gap-2 mb-4 mt-2">
+                {PRESET_EXPERIENCES.map((preset, idx) => (
+                  <button key={idx} type="button" onClick={() => addPresetExperience(preset)} className="text-xs px-2 py-1 rounded bg-[#f6f2e8] text-[#2f6f73] border border-[#2f6f73]/20 hover:bg-[#2f6f73] hover:text-white transition-colors">
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="experience-list">
                 {input.experiences.length === 0 && <button type="button" className="experience-empty" onClick={() => setInput(previous => ({ ...previous, experiences: [createExperience()] }))}>＋ 添加第一段重要经历</button>}
                 {input.experiences.map((experience, index) => (
@@ -289,6 +330,7 @@ const ExperienceChartPage: React.FC = () => {
         {result && (
           <section id="experience-report" className="experience-report-section" ref={reportRef}>
             <div className="experience-report-toolbar no-capture">
+              <button type="button" onClick={() => { navigator.clipboard.writeText(window.location.href); alert('链接已复制！'); }}><Link2 size={17} /> 复制链接</button>
               <button type="button" onClick={exportImage} disabled={exporting}>{exporting ? <><Loader2 size={17} className="animate-spin" /> 正在导出...</> : <><Camera size={17} /> 保存为图片</>}</button>
               <button type="button" onClick={resetAll}><RotateCcw size={17} /> 重新生成</button>
             </div>
@@ -316,7 +358,7 @@ const ExperienceChartPage: React.FC = () => {
             </div>
 
             {selectedPoint && (
-              <div className="experience-year-detail">
+              <div id="year-detail-card" className="experience-year-detail">
                 <div className="experience-year-score"><small>{selectedPoint.ganZhi}年</small><b>{selectedPoint.score}</b><span>经验指数</span></div>
                 <div><span className="experience-detail-label">{pointLabel(selectedPoint)} · {selectedPoint.daYun}大运</span><h3>{selectedPoint.events?.[0]?.title || (selectedPoint.score >= 65 ? '这一年处于上升区间' : selectedPoint.score >= 45 ? '这一年处于转换区间' : '这一年处于蓄力区间')}</h3><p>{selectedPoint.reason}</p></div>
               </div>

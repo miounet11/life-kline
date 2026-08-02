@@ -108,6 +108,7 @@ const GradientCandleShape = (props: any) => {
 
   const isUp = payload.close >= payload.open;
   const isExtreme = payload.score > 90 || payload.score < 10;
+  const hasEvents = payload.events && payload.events.length > 0;
 
   // Use gradient fill
   const fillId = isUp ? 'url(#gradientUp)' : 'url(#gradientDown)';
@@ -135,28 +136,45 @@ const GradientCandleShape = (props: any) => {
   const glowFilter = isExtreme ? 'url(#glowFilter)' : 'none';
 
   return (
-    <g filter={glowFilter}>
-      {/* Wick - made slightly thicker for visibility */}
-      <line
-        x1={center}
-        y1={highY}
-        x2={center}
-        y2={lowY}
-        stroke={strokeColor}
-        strokeWidth={2}
-      />
-      {/* Body with gradient */}
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={renderHeight}
-        fill={fillId}
-        stroke={strokeColor}
-        strokeWidth={1}
-        rx={2}
-        ry={2}
-      />
+    <g>
+      <g filter={glowFilter}>
+        {/* Wick - made slightly thicker for visibility */}
+        <line
+          x1={center}
+          y1={highY}
+          x2={center}
+          y2={lowY}
+          stroke={strokeColor}
+          strokeWidth={2}
+        />
+        {/* Body with gradient */}
+        <rect
+          x={x}
+          y={y}
+          width={width}
+          height={renderHeight}
+          fill={fillId}
+          stroke={strokeColor}
+          strokeWidth={1}
+          rx={2}
+          ry={2}
+        />
+      </g>
+      {hasEvents && (
+        <g className="animate-pulse">
+          <circle cx={center} cy={highY - 12} r="6" fill="#FDE68A" opacity={0.6} filter="blur(2px)" />
+          <rect
+            x={center - 3}
+            y={highY - 15}
+            width={6}
+            height={6}
+            fill="#F59E0B"
+            stroke="#D97706"
+            strokeWidth="1"
+            transform={`rotate(45, ${center}, ${highY - 12})`}
+          />
+        </g>
+      )}
     </g>
   );
 };
@@ -347,6 +365,9 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
           </span>
           <span className="flex items-center text-amber-600 bg-amber-50 px-2 py-1 rounded">
             <div className="w-3 h-0.5 bg-amber-400 mr-2"></div> MA10
+          </span>
+          <span className="flex items-center text-amber-700 bg-amber-50 px-2 py-1 rounded">
+            <div className="w-2 h-2 bg-amber-500 mr-1.5 rotate-45 shrink-0"></div> 锚点
           </span>
         </div>
       </div>

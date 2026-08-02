@@ -96,6 +96,31 @@ html { scroll-behavior: smooth; }
 .experience-form label, .experience-entry label { display: grid; gap: 8px; color: #465155; font: 12px/1.2 "PingFang SC", sans-serif; }
 .experience-form input, .experience-form select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid rgba(31,41,43,.2); border-radius: 2px; color: var(--experience-ink); background: rgba(255,255,255,.72); font: 14px/1.2 "PingFang SC", sans-serif; outline: none; }
 .experience-form input:focus, .experience-form select:focus { border-color: var(--experience-teal); box-shadow: 0 0 0 3px rgba(47,111,115,.10); }
+.experience-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.experience-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px dashed rgba(31, 41, 43, 0.25);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--experience-ink);
+  font: 500 12px/1 "PingFang SC", sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.experience-preset-chip:hover {
+  border-color: var(--experience-red);
+  color: var(--experience-red);
+  background: rgba(180, 65, 46, 0.06);
+  transform: translateY(-1px);
+}
 .experience-add-button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 1px solid var(--experience-ink); background: transparent; font: 700 12px/1 "PingFang SC", sans-serif; border-radius: 4px; cursor: pointer; transition: background 0.2s ease; }
 .experience-add-button:hover { background: rgba(31, 41, 43, .06); }
 .experience-list { display: grid; gap: 12px; }
@@ -144,6 +169,13 @@ html { scroll-behavior: smooth; }
 .experience-metric-grid svg { color: var(--experience-red); }
 .experience-metric-grid span, .experience-metric-grid small { color: var(--experience-muted); font: 11px/1.4 "PingFang SC", sans-serif; }
 .experience-metric-grid b { font-size: 20px; }
+#year-detail-card {
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  scroll-margin-top: 100px;
+}
+#year-detail-card:target, #year-detail-card.active-detail {
+  box-shadow: 0 0 0 2px var(--experience-gold), 0 8px 24px rgba(31, 41, 43, 0.15);
+}
 .experience-year-detail { display: grid; grid-template-columns: 120px 1fr; gap: 26px; align-items: center; margin-top: 22px; padding: 28px; color: #f9f6ee; background: var(--experience-ink); border-radius: 4px; }
 .experience-year-score { display: grid; place-items: center; padding-right: 26px; border-right: 1px solid rgba(255,255,255,.18); }
 .experience-year-score small, .experience-year-score span { color: #b7c0bd; font: 10px/1.2 "PingFang SC", sans-serif; }
@@ -193,6 +225,8 @@ html { scroll-behavior: smooth; }
   .experience-field-grid { grid-template-columns: 1fr; }
   .experience-field-wide { grid-column: auto; }
   .experience-form-title-row { align-items: flex-start; flex-direction: column; }
+  .experience-presets { gap: 6px; margin-bottom: 12px; }
+  .experience-preset-chip { padding: 5px 10px; font-size: 11px; }
   .experience-entry { grid-template-columns: 32px 1fr; gap: 10px 12px; padding: 20px 16px 22px; }
   .experience-entry label, .experience-entry label:nth-of-type(4), .experience-entry-note { grid-column: 2; }
   .experience-entry label { font-size: 13px; }

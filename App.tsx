@@ -7,6 +7,7 @@ import { LifeDestinyResult, UserInput } from './types';
 
 // Lazy load page components
 const HomePage = lazy(() => import('./pages/HomePage'));
+const ExperienceChartPage = lazy(() => import('./pages/ExperienceChartPage'));
 const KnowledgeHub = lazy(() => import('./pages/KnowledgeHub'));
 const KnowledgeArticle = lazy(() => import('./pages/KnowledgeArticle'));
 const CasesLibrary = lazy(() => import('./pages/CasesLibrary'));
@@ -209,6 +210,9 @@ const AuthModal: React.FC<{
 };
 
 const App: React.FC = () => {
+  const routerBasename = import.meta.env.BASE_URL === '/'
+    ? undefined
+    : import.meta.env.BASE_URL.replace(/\/$/, '');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userInfo, setUserInfo] = useState<{ email: string; points: number } | null>(null);
   const [isGuest, setIsGuest] = useState(false);
@@ -241,6 +245,10 @@ const App: React.FC = () => {
 
   // Check auth status
   useEffect(() => {
+    // The repaired experience-chart homepage is fully local and does not need
+    // an account probe. Legacy/member routes keep the existing auth behavior.
+    if (window.location.pathname === import.meta.env.BASE_URL) return;
+
     const checkAuth = async () => {
       try {
         const response = await fetch('/api/auth/me', { credentials: 'include' });
@@ -319,7 +327,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <SidebarProvider>
       {/* Auth Modal */}
       <AuthModal
@@ -345,6 +353,14 @@ const App: React.FC = () => {
         >
           <Route
             path="/"
+            element={
+              <Suspense fallback={<PageLoadingFallback />}>
+                <ExperienceChartPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/legacy"
             element={
               <Suspense fallback={<PageLoadingFallback />}>
                 <HomePage

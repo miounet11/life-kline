@@ -7,12 +7,14 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
-      visualizer({
-        open: false,
-        filename: 'dist/stats.html',
-        gzipSize: true,
-        brotliSize: true
-      })
+      ...(mode === 'analyze'
+        ? [visualizer({
+            open: false,
+            filename: 'dist/stats.html',
+            gzipSize: true,
+            brotliSize: true
+          })]
+        : [])
     ],
     base: '/',
     server: {

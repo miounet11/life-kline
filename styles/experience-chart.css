@@ -1,0 +1,210 @@
+:root {
+  --experience-paper: #f6f2e8;
+  --experience-ink: #1f292b;
+  --experience-muted: #687175;
+  --experience-red: #b4412e;
+  --experience-teal: #2f6f73;
+  --experience-gold: #d1a154;
+  --experience-line: rgba(31, 41, 43, 0.14);
+}
+
+html { scroll-behavior: smooth; }
+
+.experience-page {
+  background:
+    linear-gradient(rgba(31, 41, 43, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 41, 43, 0.035) 1px, transparent 1px),
+    var(--experience-paper);
+  background-size: 32px 32px;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+}
+
+.experience-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76px;
+  padding: 0 5vw;
+  border-bottom: 1px solid var(--experience-line);
+  background: rgba(246, 242, 232, 0.92);
+  backdrop-filter: blur(16px);
+}
+
+.experience-brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.experience-brand-mark { display: grid; place-items: center; width: 42px; height: 42px; color: #fff; background: var(--experience-ink); border-radius: 50%; font-size: 19px; font-weight: 800; }
+.experience-brand b, .experience-brand small { display: block; }
+.experience-brand b { font-size: 17px; letter-spacing: .12em; }
+.experience-brand small { margin-top: 2px; color: var(--experience-muted); font: 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+.experience-nav { display: flex; align-items: center; gap: 28px; font: 13px/1.2 "PingFang SC", sans-serif; }
+.experience-nav a { position: relative; color: #3c4649; text-decoration: none; }
+.experience-nav a::after { content: ""; position: absolute; left: 0; right: 100%; bottom: -8px; height: 1px; background: var(--experience-red); transition: right .25s ease; }
+.experience-nav a:hover::after { right: 0; }
+
+.experience-hero {
+  min-height: calc(100vh - 76px);
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(480px, 1.14fr);
+  align-items: center;
+  gap: 4vw;
+  padding: 72px 5vw 88px;
+  overflow: hidden;
+}
+
+.experience-hero-copy { max-width: 620px; }
+.experience-kicker, .experience-section-heading > span, .experience-report-head > div > span { color: var(--experience-red); font: 700 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; }
+.experience-hero h1 { margin: 22px 0 26px; font-size: clamp(58px, 6vw, 104px); line-height: .98; letter-spacing: -.06em; font-weight: 900; }
+.experience-hero h1 em { color: var(--experience-red); font-style: normal; }
+.experience-hero-copy > p { max-width: 580px; color: #4f5a5e; font: 17px/1.9 "PingFang SC", sans-serif; }
+.experience-hero-actions { display: flex; align-items: center; gap: 14px; margin: 34px 0 38px; }
+.experience-primary, .experience-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 22px; border-radius: 2px; font: 700 14px/1 "PingFang SC", sans-serif; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+.experience-primary { color: #fff; background: var(--experience-ink); box-shadow: 8px 8px 0 rgba(180, 65, 46, .22); }
+.experience-secondary { border: 1px solid var(--experience-ink); color: var(--experience-ink); background: transparent; }
+.experience-primary:hover, .experience-secondary:hover { transform: translateY(-2px); }
+.experience-proof-row { display: flex; gap: 26px; padding-top: 26px; border-top: 1px solid var(--experience-line); color: var(--experience-muted); font: 12px/1.4 "PingFang SC", sans-serif; }
+.experience-proof-row span { display: flex; align-items: center; gap: 8px; }
+.experience-proof-row b { color: var(--experience-gold); font: 700 11px/1 ui-monospace, monospace; }
+
+.experience-hero-chart { position: relative; min-height: 560px; border: 1px solid rgba(31, 41, 43, .18); background: rgba(255,255,255,.42); box-shadow: 22px 22px 0 rgba(47, 111, 115, .10); transform: rotate(1.2deg); }
+.experience-chart-grid { position: absolute; inset: 0; background: linear-gradient(rgba(31,41,43,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(31,41,43,.08) 1px, transparent 1px); background-size: 64px 64px; }
+.experience-hero-chart svg { position: absolute; inset: 8% 3% 4%; width: 94%; height: 86%; filter: drop-shadow(0 12px 18px rgba(31,41,43,.11)); }
+.experience-floating-note { position: absolute; z-index: 2; min-width: 145px; padding: 12px 15px; color: #fff; background: var(--experience-ink); box-shadow: 8px 8px 0 rgba(209,161,84,.34); transform: rotate(-1.2deg); }
+.experience-floating-note small, .experience-floating-note b { display: block; }
+.experience-floating-note small { margin-bottom: 4px; color: #d8ddd9; font: 10px/1.2 ui-monospace, monospace; }
+.experience-floating-note b { font-size: 14px; }
+.note-one { left: 9%; bottom: 15%; }
+.note-two { right: 5%; top: 14%; background: var(--experience-red); }
+
+.experience-create-section, .experience-report-section { padding: 100px 5vw; border-top: 1px solid var(--experience-line); }
+.experience-create-section { background: rgba(255,255,255,.32); }
+.experience-section-heading { max-width: 780px; margin: 0 auto 48px; text-align: center; }
+.experience-section-heading h2 { margin: 12px 0 14px; font-size: clamp(36px, 4vw, 58px); line-height: 1.15; letter-spacing: -.04em; }
+.experience-section-heading p { color: var(--experience-muted); font: 15px/1.8 "PingFang SC", sans-serif; }
+.experience-form { max-width: 1120px; margin: 0 auto; border: 1px solid var(--experience-line); background: rgba(246,242,232,.86); box-shadow: 16px 16px 0 rgba(31,41,43,.07); }
+.experience-form-block { padding: 34px; border-bottom: 1px solid var(--experience-line); }
+.experience-form-title { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+.experience-form-title > span, .experience-form-title > div > span { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; color: #fff; background: var(--experience-red); border-radius: 50%; font: 700 12px/1 ui-monospace, monospace; }
+.experience-form-title h3 { margin: 0; font-size: 22px; }
+.experience-form-title p { margin: 3px 0 0; color: var(--experience-muted); font: 12px/1.3 "PingFang SC", sans-serif; }
+.experience-form-title-row { justify-content: space-between; }
+.experience-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.experience-field-wide { grid-column: 1 / -1; }
+.experience-form label, .experience-entry label { display: grid; gap: 8px; color: #465155; font: 12px/1.2 "PingFang SC", sans-serif; }
+.experience-form input, .experience-form select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid rgba(31,41,43,.2); border-radius: 2px; color: var(--experience-ink); background: rgba(255,255,255,.72); font: 14px/1.2 "PingFang SC", sans-serif; outline: none; }
+.experience-form input:focus, .experience-form select:focus { border-color: var(--experience-teal); box-shadow: 0 0 0 3px rgba(47,111,115,.10); }
+.experience-add-button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 1px solid var(--experience-ink); background: transparent; font: 700 12px/1 "PingFang SC", sans-serif; }
+.experience-list { display: grid; gap: 12px; }
+.experience-entry { position: relative; display: grid; grid-template-columns: 42px 95px minmax(180px,1.3fr) minmax(120px,.8fr) 110px 1fr 34px; align-items: end; gap: 12px; padding: 18px 14px; border: 1px solid rgba(31,41,43,.12); background: rgba(255,255,255,.54); }
+.experience-entry-index { align-self: center; color: var(--experience-gold); font: 800 16px/1 ui-monospace, monospace; }
+.experience-entry-note { min-width: 0; }
+.experience-delete { display: grid; place-items: center; width: 34px; height: 44px; border: 0; color: #7b8689; background: transparent; }
+.experience-delete:hover { color: var(--experience-red); }
+.experience-empty { width: 100%; min-height: 92px; border: 1px dashed rgba(31,41,43,.3); color: var(--experience-muted); background: transparent; }
+.experience-error { margin: 20px 34px 0; padding: 12px 14px; color: #8d2f22; border: 1px solid rgba(180,65,46,.25); background: rgba(180,65,46,.08); font: 13px/1.5 "PingFang SC", sans-serif; }
+.experience-submit-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 34px; }
+.experience-submit-row > div { display: flex; align-items: center; gap: 9px; color: var(--experience-muted); font: 12px/1.5 "PingFang SC", sans-serif; }
+.experience-generate { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 210px; min-height: 50px; border: 0; color: #fff; background: var(--experience-ink); box-shadow: 7px 7px 0 rgba(180,65,46,.22); font: 700 14px/1 "PingFang SC", sans-serif; }
+.experience-generate:disabled { opacity: .58; }
+
+.experience-report-section { position: relative; max-width: 1480px; margin: 0 auto; background: var(--experience-paper); }
+.experience-report-toolbar { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 24px; }
+.experience-report-toolbar button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--experience-line); background: rgba(255,255,255,.6); font: 12px/1 "PingFang SC", sans-serif; }
+.experience-report-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 28px; border-bottom: 3px solid var(--experience-ink); }
+.experience-report-head h2 { margin: 10px 0 6px; font-size: clamp(34px, 4vw, 58px); letter-spacing: -.04em; }
+.experience-report-head p { color: var(--experience-muted); font: 13px/1.5 "PingFang SC", sans-serif; }
+.experience-current-score { display: grid; justify-items: end; min-width: 130px; }
+.experience-current-score small { color: var(--experience-muted); font: 11px/1.2 "PingFang SC", sans-serif; }
+.experience-current-score b { font: 900 60px/.95 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.experience-current-score span { margin-top: 4px; color: var(--experience-muted); font: 11px/1.2 ui-monospace, monospace; }
+.experience-pillars-toggle { display: inline-flex; align-items: center; gap: 7px; margin: 18px 0 12px; padding: 8px 0; border: 0; background: transparent; color: var(--experience-teal); font: 700 12px/1 "PingFang SC", sans-serif; }
+.experience-pillars-toggle svg { transition: transform .2s ease; }
+.experience-pillars { display: grid; grid-template-columns: repeat(6,1fr); gap: 1px; margin-bottom: 18px; background: var(--experience-line); border: 1px solid var(--experience-line); }
+.experience-pillars span { padding: 13px; background: var(--experience-paper); color: var(--experience-muted); font: 10px/1.2 "PingFang SC", sans-serif; }
+.experience-pillars b { display: block; margin-top: 5px; color: var(--experience-ink); font-size: 15px; }
+.experience-chart-shell { min-height: 560px; padding: 26px; border: 1px solid var(--experience-line); background: rgba(255,255,255,.64); }
+.experience-chart-title { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+.experience-chart-title h3 { margin: 0 0 4px; font-size: 22px; }
+.experience-chart-title p { margin: 0; color: var(--experience-muted); font: 12px/1.5 "PingFang SC", sans-serif; }
+.experience-chart-legend { display: flex; gap: 12px; color: var(--experience-muted); font: 11px/1 "PingFang SC", sans-serif; }
+.experience-chart-legend span { display: flex; align-items: center; gap: 5px; }
+.experience-chart-legend i { width: 8px; height: 14px; }
+.experience-chart-legend .up { background: #10b981; }
+.experience-chart-legend .down { background: #f43f5e; }
+.experience-chart-loading { display: flex; align-items: center; justify-content: center; gap: 8px; height: 430px; color: var(--experience-muted); }
+.experience-metric-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; margin-top: 22px; border: 1px solid var(--experience-line); background: var(--experience-line); }
+.experience-metric-grid article { display: grid; gap: 7px; min-height: 160px; padding: 22px; background: var(--experience-paper); }
+.experience-metric-grid svg { color: var(--experience-red); }
+.experience-metric-grid span, .experience-metric-grid small { color: var(--experience-muted); font: 11px/1.4 "PingFang SC", sans-serif; }
+.experience-metric-grid b { font-size: 20px; }
+.experience-year-detail { display: grid; grid-template-columns: 120px 1fr; gap: 26px; align-items: center; margin-top: 22px; padding: 28px; color: #f9f6ee; background: var(--experience-ink); }
+.experience-year-score { display: grid; place-items: center; padding-right: 26px; border-right: 1px solid rgba(255,255,255,.18); }
+.experience-year-score small, .experience-year-score span { color: #b7c0bd; font: 10px/1.2 "PingFang SC", sans-serif; }
+.experience-year-score b { font: 900 50px/.95 ui-monospace, monospace; }
+.experience-detail-label { color: var(--experience-gold); font: 11px/1.3 ui-monospace, monospace; }
+.experience-year-detail h3 { margin: 7px 0 8px; font-size: 22px; }
+.experience-year-detail p { margin: 0; color: #ccd1cf; font: 13px/1.8 "PingFang SC", sans-serif; }
+.experience-timeline { margin-top: 48px; }
+.experience-timeline > article { display: grid; grid-template-columns: 72px 18px 1fr; gap: 14px; min-height: 88px; }
+.experience-timeline time { padding-top: 2px; color: var(--experience-red); font: 800 14px/1.2 ui-monospace, monospace; }
+.experience-timeline article > span { position: relative; width: 10px; height: 10px; margin-top: 3px; border-radius: 50%; background: var(--experience-gold); }
+.experience-timeline article > span::after { content: ""; position: absolute; top: 12px; left: 4px; width: 1px; height: 68px; background: var(--experience-line); }
+.experience-timeline article:last-child > span::after { display: none; }
+.experience-timeline .rise { background: var(--experience-red); }
+.experience-timeline .fall { background: var(--experience-teal); }
+.experience-timeline article div { display: grid; align-content: start; gap: 4px; }
+.experience-timeline b { font-size: 16px; }
+.experience-timeline small { color: var(--experience-muted); font: 11px/1.3 "PingFang SC", sans-serif; }
+.experience-timeline p { margin: 3px 0 0; color: #536064; font: 13px/1.6 "PingFang SC", sans-serif; }
+.experience-footer { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 20px; min-height: 110px; padding: 0 5vw; color: #dce2df; background: var(--experience-ink); }
+.experience-footer span { font-size: 18px; font-weight: 800; }
+.experience-footer p { margin: 0; color: #9eaaa7; font: 12px/1.4 "PingFang SC", sans-serif; }
+.experience-footer a { color: #dce2df; font: 11px/1.2 ui-monospace, monospace; text-decoration: none; }
+
+@media (max-width: 1100px) {
+  .experience-hero { grid-template-columns: 1fr; }
+  .experience-hero-copy { max-width: 760px; }
+  .experience-hero-chart { min-height: 460px; }
+  .experience-entry { grid-template-columns: 42px 90px 1fr 1fr; }
+  .experience-entry label:nth-of-type(4), .experience-entry-note { grid-column: span 2; }
+  .experience-delete { position: absolute; right: 8px; top: 8px; }
+}
+
+@media (max-width: 760px) {
+  .experience-header { min-height: 64px; padding: 0 18px; }
+  .experience-nav { display: none; }
+  .experience-hero { min-height: auto; padding: 62px 20px 72px; }
+  .experience-hero h1 { font-size: clamp(52px, 16vw, 76px); }
+  .experience-hero-copy > p { font-size: 15px; }
+  .experience-hero-actions, .experience-proof-row { align-items: stretch; flex-direction: column; }
+  .experience-primary, .experience-secondary { width: 100%; }
+  .experience-proof-row { gap: 12px; }
+  .experience-hero-chart { min-height: 340px; box-shadow: 12px 12px 0 rgba(47,111,115,.10); }
+  .experience-floating-note { min-width: 122px; padding: 9px 11px; }
+  .experience-create-section, .experience-report-section { padding: 72px 16px; }
+  .experience-form-block { padding: 24px 18px; }
+  .experience-field-grid { grid-template-columns: 1fr; }
+  .experience-field-wide { grid-column: auto; }
+  .experience-form-title-row { align-items: flex-start; flex-direction: column; }
+  .experience-entry { grid-template-columns: 36px 1fr; padding: 18px 14px 20px; }
+  .experience-entry label, .experience-entry label:nth-of-type(4), .experience-entry-note { grid-column: 2; }
+  .experience-entry-index { grid-row: 1 / span 5; align-self: start; padding-top: 28px; }
+  .experience-submit-row { align-items: stretch; flex-direction: column; padding: 20px 18px 26px; }
+  .experience-generate { width: 100%; }
+  .experience-report-head { align-items: flex-start; flex-direction: column; }
+  .experience-current-score { justify-items: start; }
+  .experience-pillars { grid-template-columns: repeat(2,1fr); }
+  .experience-chart-shell { min-height: 520px; padding: 18px 8px; overflow: hidden; }
+  .experience-chart-title { align-items: flex-start; flex-direction: column; padding: 0 10px; }
+  .experience-metric-grid { grid-template-columns: repeat(2,1fr); }
+  .experience-metric-grid article { min-height: 145px; padding: 17px; }
+  .experience-year-detail { grid-template-columns: 1fr; padding: 22px; }
+  .experience-year-score { justify-items: start; padding: 0 0 18px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.18); }
+  .experience-footer { grid-template-columns: 1fr; gap: 7px; padding: 24px 20px; }
+}
+
+@media print {
+  .experience-header, .experience-hero, .experience-create-section, .no-capture, .experience-footer { display: none !important; }
+  .experience-report-section { padding: 20px; }
+}

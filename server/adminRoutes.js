@@ -1,12 +1,14 @@
 import { getDb } from './database.js';
 import crypto from 'crypto';
 import { healthCheck } from './apiGateway.js';
+import { safeEqual } from './security.js';
+import { applyCredits } from './billing.js';
 
-export function registerAdminRoutes(app) {
+export function registerAdminRoutes(app, adminPassword = process.env.ADMIN_PASSWORD || process.env.ADMIN_VOUCHER_PASSWORD || '') {
   // Middleware to check admin password
   const adminAuth = (req, res, next) => {
     const pwd = req.headers['x-admin-password'];
-    if (!pwd || pwd !== process.env.ADMIN_PASSWORD) {
+    if (!pwd || !safeEqual(pwd, adminPassword)) {
       return res.status(401).json({ error: 'Unauthorized: Invalid admin password' });
     }
     next();
@@ -31,15 +33,25 @@ export function registerAdminRoutes(app) {
       
       const health = typeof healthCheck === 'function' ? await healthCheck() : { status: 'unknown' };
       
+      const apiHealth = health?.status === 'ok' || health?.status === 'healthy'
+        ? 'healthy'
+        : health?.status === 'down' ? 'down' : 'degraded';
       res.json({
+        stats: {
+          totalUsers,
+          todayAnalyses,
+          todayRevenue,
+          active7Days: activeUsers7d,
+        },
+        recentSignups: recentSignups.map((user) => ({
+          id: user.id,
+          email: user.email,
+          createdAt: user.created_at,
+        })),
+        apiHealth,
         total_users: totalUsers,
         total_analyses: totalAnalyses,
         today_users: todayUsers,
-        today_analyses: todayAnalyses,
-        today_revenue: todayRevenue,
-        active_users_7d: activeUsers7d,
-        recent_signups: recentSignups,
-        api_health: health
       });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -74,7 +86,16 @@ export function registerAdminRoutes(app) {
       const items = db.prepare(query).all(...params, limit, offset);
       const total = db.prepare(countQuery).get(...params).count;
       
-      res.json({ items, total, page, limit });
+      const users = items.map((user) => ({
+        id: user.id,
+        email: user.email,
+        points: user.points,
+        role: user.role,
+        createdAt: user.created_at,
+        loginCount: user.login_count || 0,
+        analysisCount: user.analysis_count || 0,
+      }));
+      res.json({ users, items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -82,13 +103,28 @@ export function registerAdminRoutes(app) {
 
   app.put('/api/admin/users/:id/points', adminAuth, (req, res) => {
     const db = getDb();
-    const { points, reason } = req.body;
+    const { points, delta, reason } = req.body;
     try {
-      db.prepare('UPDATE users SET points = ?, updated_at = ? WHERE id = ?').run(points, new Date().toISOString(), req.params.id);
+      const existing = db.prepare('SELECT points FROM users WHERE id = ?').get(req.params.id);
+      if (!existing) return res.status(404).json({ error: 'User not found' });
+      const parsedDelta = delta !== undefined ? Number(delta) : Number(points) - existing.points;
+      const nextPoints = existing.points + parsedDelta;
+      if (!Number.isInteger(nextPoints) || nextPoints < 0) {
+        return res.status(400).json({ error: 'Invalid points balance' });
+      }
+      if (!Number.isInteger(parsedDelta) || parsedDelta === 0) {
+        return res.status(400).json({ error: 'Points change must be a non-zero integer' });
+      }
+      const adjustment = applyCredits({
+        userId: req.params.id,
+        delta: parsedDelta,
+        reason: `admin:${String(reason || 'manual').slice(0, 100)}`,
+      });
+      if (!adjustment.applied) return res.status(400).json({ error: 'Insufficient points' });
       db.prepare('INSERT INTO system_logs (level, message, details, user_id, created_at) VALUES (?, ?, ?, ?, ?)').run(
-        'info', 'Admin updated user points', JSON.stringify({ points, reason }), req.params.id, new Date().toISOString()
+        'info', 'Admin updated user points', JSON.stringify({ before: existing.points, after: adjustment.balance, delta: parsedDelta, reason }), req.params.id, new Date().toISOString()
       );
-      res.json({ success: true });
+      res.json({ success: true, points: adjustment.balance });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -129,7 +165,17 @@ export function registerAdminRoutes(app) {
       const items = db.prepare(query).all(limit, offset);
       const total = db.prepare(countQuery).get().count;
       
-      res.json({ items, total, page, limit });
+      const orders = items.map((item) => ({
+        id: item.id,
+        userEmail: item.email || '游客',
+        type: 'analysis',
+        pointsCost: item.cost || 0,
+        model: item.model_used || '-',
+        durationMs: item.processing_time_ms || 0,
+        status: item.status === 'completed' ? 'success' : item.status,
+        createdAt: item.created_at,
+      }));
+      res.json({ orders, items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -151,6 +197,8 @@ export function registerAdminRoutes(app) {
       
       res.json({
         today: revenueToday,
+        week: revenueWeek,
+        month: revenueMonth,
         this_week: revenueWeek,
         this_month: revenueMonth,
         total: revenueTotal,
@@ -192,7 +240,16 @@ export function registerAdminRoutes(app) {
       const items = db.prepare(query).all(...params, limit, offset);
       const total = db.prepare(countQuery).get(...countParams).count;
       
-      res.json({ items, total, page, limit });
+      const vouchers = items.map((voucher) => ({
+        id: voucher.id,
+        code: voucher.id,
+        points: voucher.points,
+        status: voucher.used_at ? 'used' : 'unused',
+        used_by: voucher.used_by_email || null,
+        used_at: voucher.used_at,
+        created_at: voucher.created_at,
+      }));
+      res.json({ vouchers, items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -252,7 +309,22 @@ export function registerAdminRoutes(app) {
       
       const total = db.prepare('SELECT COUNT(*) as count FROM memberships').get().count;
       
-      res.json({ items, total, page, limit });
+      const now = new Date().toISOString();
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+      const soon = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const members = items.map((member) => ({
+        ...member,
+        start_time: member.started_at,
+        end_time: member.expires_at,
+      }));
+      const stats = {
+        active_members: db.prepare("SELECT COUNT(*) AS count FROM memberships WHERE status = 'active' AND expires_at > ?").get(now).count,
+        new_this_month: db.prepare('SELECT COUNT(*) AS count FROM memberships WHERE created_at >= ?').get(monthStart.toISOString()).count,
+        expiring_soon: db.prepare("SELECT COUNT(*) AS count FROM memberships WHERE status = 'active' AND expires_at > ? AND expires_at <= ?").get(now, soon).count,
+      };
+      res.json({ members, stats, items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -260,13 +332,17 @@ export function registerAdminRoutes(app) {
 
   app.post('/api/admin/membership/grant', adminAuth, (req, res) => {
     const db = getDb();
-    const { user_id, plan_type, reason } = req.body;
+    const { user_id, email, plan_type, reason } = req.body;
     
     if (!['monthly', 'yearly'].includes(plan_type)) {
       return res.status(400).json({ error: 'Invalid plan_type' });
     }
     
     try {
+      const user = user_id
+        ? db.prepare('SELECT id FROM users WHERE id = ?').get(user_id)
+        : db.prepare('SELECT id FROM users WHERE lower(email) = lower(?)').get(String(email || '').trim());
+      if (!user) return res.status(404).json({ error: 'User not found' });
       const now = new Date();
       const expiresAt = new Date(now);
       if (plan_type === 'monthly') expiresAt.setMonth(expiresAt.getMonth() + 1);
@@ -276,7 +352,7 @@ export function registerAdminRoutes(app) {
         INSERT INTO memberships (id, user_id, plan_type, price_paid, started_at, expires_at, status, granted_by, reason, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        crypto.randomUUID(), user_id, plan_type, 0, now.toISOString(), expiresAt.toISOString(), 'active', 'admin', reason || null, now.toISOString()
+        crypto.randomUUID(), user.id, plan_type, 0, now.toISOString(), expiresAt.toISOString(), 'active', 'admin', reason || null, now.toISOString()
       );
       
       res.json({ success: true });
@@ -293,9 +369,9 @@ export function registerAdminRoutes(app) {
     const offset = (page - 1) * limit;
     
     try {
-      const items = db.prepare('SELECT id, slug, title, category, published, created_at FROM knowledge_articles ORDER BY created_at DESC LIMIT ? OFFSET ?').all(limit, offset);
+      const items = db.prepare('SELECT id, slug, title, category, level, view_count, published, created_at FROM knowledge_articles ORDER BY created_at DESC LIMIT ? OFFSET ?').all(limit, offset);
       const total = db.prepare('SELECT COUNT(*) as count FROM knowledge_articles').get().count;
-      res.json({ items, total, page, limit });
+      res.json({ articles: items, items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -324,9 +400,9 @@ export function registerAdminRoutes(app) {
     try {
       // Union both case types
       const query = `
-        SELECT id, title, 'regular' as type, published, created_at FROM cases
+        SELECT id, title, persona, curve_type, view_count, 'regular' as type, published, created_at FROM cases
         UNION ALL
-        SELECT id, name as title, 'celebrity' as type, published, created_at FROM celebrity_cases
+        SELECT id, name as title, description as persona, category as curve_type, view_count, 'celebrity' as type, published, created_at FROM celebrity_cases
         ORDER BY created_at DESC
         LIMIT ? OFFSET ?
       `;
@@ -335,10 +411,24 @@ export function registerAdminRoutes(app) {
       const totalReg = db.prepare('SELECT COUNT(*) as count FROM cases').get().count;
       const totalCel = db.prepare('SELECT COUNT(*) as count FROM celebrity_cases').get().count;
       
-      res.json({ items, total: totalReg + totalCel, page, limit });
+      const total = totalReg + totalCel;
+      res.json({ cases: items, items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
+  });
+
+  app.put('/api/admin/content/cases/:id/publish', adminAuth, (req, res) => {
+    const db = getDb();
+    const published = req.body?.published ? 1 : 0;
+    const regular = db.prepare('UPDATE cases SET published = ?, updated_at = ? WHERE id = ?')
+      .run(published, new Date().toISOString(), req.params.id);
+    if (regular.changes === 0) {
+      const celebrity = db.prepare('UPDATE celebrity_cases SET published = ? WHERE id = ?')
+        .run(published, req.params.id);
+      if (celebrity.changes === 0) return res.status(404).json({ error: 'Case not found' });
+    }
+    return res.json({ success: true, published: Boolean(published) });
   });
 
   // Payments
@@ -359,7 +449,26 @@ export function registerAdminRoutes(app) {
       
       const total = db.prepare('SELECT COUNT(*) as count FROM payments').get().count;
       
-      res.json({ items, total, page, limit });
+      const payments = items.map((payment) => ({
+        id: payment.id,
+        email: payment.email,
+        type: payment.order_type,
+        amount: payment.amount,
+        method: payment.payment_method || '-',
+        transaction_id: payment.transaction_id,
+        status: payment.status,
+        created_at: payment.created_at,
+      }));
+      const monthStart = new Date();
+      monthStart.setDate(1);
+      monthStart.setHours(0, 0, 0, 0);
+      const stats = {
+        total_revenue: db.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'paid'").get().total,
+        monthly_revenue: db.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'paid' AND paid_at >= ?").get(monthStart.toISOString()).total,
+        pending_count: db.prepare("SELECT COUNT(*) AS count FROM payments WHERE status = 'pending'").get().count,
+        refunded_amount: db.prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE status = 'refunded'").get().total,
+      };
+      res.json({ payments, stats, items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }

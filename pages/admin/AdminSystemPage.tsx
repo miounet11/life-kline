@@ -42,7 +42,7 @@ const AdminSystemPage: React.FC = () => {
   const [stats, setStats] = useState<SystemStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
 
-  const adminPassword = localStorage.getItem('adminPassword') || sessionStorage.getItem('adminPassword') || '';
+  const adminPassword = sessionStorage.getItem('admin_password') || '';
 
   const fetchApiHealth = async () => {
     setIsCheckingHealth(true);
@@ -73,7 +73,7 @@ const AdminSystemPage: React.FC = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        setLogs(data.logs || []);
+        setLogs(data.logs || data.items || []);
       }
     } catch (error) {
       console.error('Failed to fetch logs', error);
@@ -90,7 +90,17 @@ const AdminSystemPage: React.FC = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        setStats(data);
+        const counts = data.counts || {};
+        setStats({
+          users_count: counts.users || data.users_count || 0,
+          analyses_count: counts.analyses || data.analyses_count || 0,
+          vouchers_count: counts.vouchers || data.vouchers_count || 0,
+          memberships_count: counts.memberships || data.memberships_count || 0,
+          payments_count: counts.payments || data.payments_count || 0,
+          knowledge_articles_count: counts.knowledge_articles || data.knowledge_articles_count || 0,
+          cases_count: (counts.cases || 0) + (counts.celebrity_cases || 0) || data.cases_count || 0,
+          db_size_bytes: data.db_size_bytes,
+        });
       }
     } catch (error) {
       console.error('Failed to fetch stats', error);

@@ -11,11 +11,14 @@ interface PricingFeature {
 }
 
 interface PricingPackage {
-  package_name: string;
+  id: string;
+  name: string;
   points: number;
-  price: number;
+  price_cny: number;
+  price_usd: number;
   bonus: number;
-  recommended: boolean;
+  is_recommended: boolean;
+  display_order: number;
 }
 
 export const AdminPricingPage: React.FC = () => {
@@ -48,16 +51,26 @@ export const AdminPricingPage: React.FC = () => {
   const handleSave = async () => {
     try {
       const password = sessionStorage.getItem('admin_password') || '';
-      const res = await fetch('/api/admin/pricing', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Admin-Password': password
-        },
-        body: JSON.stringify({ features, packages })
-      });
-      if (res.ok) {
+      const headers = {
+        'Content-Type': 'application/json',
+        'X-Admin-Password': password
+      };
+      const [pricingResponse, packageResponse] = await Promise.all([
+        fetch('/api/admin/pricing', {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ features })
+        }),
+        fetch('/api/admin/packages', {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ packages })
+        })
+      ]);
+      if (pricingResponse.ok && packageResponse.ok) {
         alert('Saved successfully');
+      } else {
+        throw new Error('保存失败');
       }
     } catch (err) {
       console.error(err);
@@ -153,11 +166,11 @@ export const AdminPricingPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {packages.map((p, i) => (
-            <div key={p.package_name} className="admin-card p-6 border relative rounded shadow-sm bg-white">
-              {p.recommended && (
+            <div key={p.id} className="admin-card p-6 border relative rounded shadow-sm bg-white">
+              {p.is_recommended && (
                 <span className="admin-badge absolute top-2 right-2 bg-[var(--experience-gold)] text-white text-xs px-2 py-1 rounded">Recommended</span>
               )}
-              <h3 className="font-bold mb-4 text-lg">{p.package_name}</h3>
+              <h3 className="font-bold mb-4 text-lg">{p.name}</h3>
               <div className="space-y-3">
                 <div>
                   <label className="block text-sm text-gray-600 mb-1">点数</label>
@@ -169,9 +182,9 @@ export const AdminPricingPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-sm text-gray-600 mb-1">价格</label>
-                  <input type="number" step="0.01" className="border rounded p-2 w-full" value={p.price} onChange={e => {
+                  <input type="number" step="0.01" className="border rounded p-2 w-full" value={p.price_cny} onChange={e => {
                     const newP = [...packages];
-                    newP[i].price = parseFloat(e.target.value);
+                    newP[i].price_cny = parseFloat(e.target.value);
                     setPackages(newP);
                   }} />
                 </div>
@@ -191,3 +204,5 @@ export const AdminPricingPage: React.FC = () => {
     </div>
   );
 };
+
+export default AdminPricingPage;

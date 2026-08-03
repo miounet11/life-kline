@@ -2,12 +2,13 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import 'dotenv/config';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DATA_DIR = path.join(__dirname, 'data');
-const DB_PATH = path.join(DATA_DIR, 'lifekline.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'lifekline.db');
+const DATA_DIR = path.dirname(DB_PATH);
 
 // 确保数据目录存在
 if (!fs.existsSync(DATA_DIR)) {
@@ -446,6 +447,36 @@ const initDatabase = () => {
       paid_at TEXT,
       FOREIGN KEY (user_id) REFERENCES users(id)
     )
+  `);
+
+  // 积分流水：保留每一次购买、消耗、退款和人工调整的原因。
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS credit_ledger (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      delta INTEGER NOT NULL,
+      balance_after INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      ref TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_credit_ledger_user ON credit_ledger(user_id, id DESC);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_credit_ledger_ref
+      ON credit_ledger(user_id, reason, ref) WHERE ref IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS payment_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      out_trade_no TEXT,
+      trade_no TEXT,
+      trade_status TEXT,
+      verified INTEGER NOT NULL DEFAULT 0,
+      reason TEXT,
+      payload TEXT NOT NULL,
+      received_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_payment_notifications_order
+      ON payment_notifications(out_trade_no, received_at DESC);
   `);
 
   // 创建索引
@@ -2078,4 +2109,3 @@ export const cleanupExpiredTokens = () => {
   const result = stmt.run(new Date().toISOString());
   return result.changes;
 };
-

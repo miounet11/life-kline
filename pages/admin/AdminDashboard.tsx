@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Receipt, Activity, Zap, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 interface DashboardData {
   stats: {
@@ -56,8 +56,8 @@ const AdminDashboard: React.FC = () => {
           <div className="admin-stat-value">{data.stats.todayAnalyses.toLocaleString()}</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-label">今日收入 (元)</div>
-          <div className="admin-stat-value">{(data.stats.todayRevenue / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+          <div className="admin-stat-label">今日积分消耗</div>
+          <div className="admin-stat-value">{data.stats.todayRevenue.toLocaleString()}</div>
         </div>
         <div className="admin-stat-card">
           <div className="admin-stat-label">7天活跃</div>
@@ -65,7 +65,7 @@ const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px' }}>
+      <div className="admin-dashboard-grid">
         <div className="admin-card">
           <h3 style={{ marginTop: 0, marginBottom: '20px', fontSize: '16px' }}>最近注册</h3>
           <div className="admin-table-container">

@@ -4,6 +4,7 @@
  */
 
 import { getUserById, updateUserPoints, logEvent } from './database.js';
+import { applyCredits } from './billing.js';
 
 /**
  * 积分消耗配置
@@ -90,8 +91,11 @@ export const deductUserPoints = (userId, featureKey, ipAddress = null) => {
     return { success: false, error: 'INSUFFICIENT_POINTS', required: cost, current: user.points };
   }
 
-  const newPoints = Math.max(0, user.points - cost);
-  updateUserPoints(userId, newPoints);
+  const debit = applyCredits({ userId, delta: -cost, reason: `feature:${featureKey}` });
+  if (!debit.applied) {
+    return { success: false, error: 'INSUFFICIENT_POINTS', required: cost, current: debit.balance };
+  }
+  const newPoints = debit.balance;
 
   // 记录日志
   try {
@@ -178,9 +182,9 @@ export const executePointsDeduction = (req) => {
   }
 
   const { userId, cost, feature, currentPoints } = req.pointsInfo;
-  const newPoints = Math.max(0, currentPoints - cost);
-
-  updateUserPoints(userId, newPoints);
+  const debit = applyCredits({ userId, delta: -cost, reason: `feature:${feature}` });
+  if (!debit.applied) return { success: false, error: 'INSUFFICIENT_POINTS', current: debit.balance };
+  const newPoints = debit.balance;
 
   // 记录日志
   try {

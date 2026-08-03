@@ -15,9 +15,10 @@ import {
   AGENT_CRYPTO_PROMPT,
 } from './agentPrompts.js';
 import { generateFallbackKLine } from './baziCalculator.js';
+import { AI_API_KEY, AI_BASE_URL } from './runtimeConfig.js';
 
-const DEFAULT_API_BASE_URL = process.env.API_BASE_URL || 'https://api.openai.com/v1';
-const DEFAULT_API_KEY = process.env.API_KEY || ''; // 需要在 .env 中配置
+const DEFAULT_API_BASE_URL = AI_BASE_URL;
+const DEFAULT_API_KEY = AI_API_KEY;
 
 // 为不同Agent分配最适合的模型
 const AGENT_MODEL_ASSIGNMENT = {

@@ -49,7 +49,7 @@ export const AdminPaymentsPage: React.FC = () => {
   };
 
   const handleRefund = async (id: string) => {
-    if (!window.confirm('确认退款该订单?')) return;
+    if (!window.confirm('请先在线下或支付宝后台完成退款。这里只把记录标记为“已退款”，确认继续吗？')) return;
     try {
       const password = sessionStorage.getItem('admin_password') || '';
       const res = await fetch(`/api/admin/payments/${id}/refund`, {
@@ -131,9 +131,9 @@ export const AdminPaymentsPage: React.FC = () => {
                     <button 
                       onClick={() => handleRefund(p.id)}
                       className="text-gray-500 hover:text-[var(--experience-red)] flex items-center gap-1 text-sm font-medium transition-colors"
-                      title="Refund this payment"
+                      title="Mark this payment as refunded"
                     >
-                      <RotateCcw className="w-4 h-4" /> 退款
+                      <RotateCcw className="w-4 h-4" /> 标记已退款
                     </button>
                   )}
                 </td>
@@ -157,3 +157,5 @@ export const AdminPaymentsPage: React.FC = () => {
     </div>
   );
 };
+
+export default AdminPaymentsPage;

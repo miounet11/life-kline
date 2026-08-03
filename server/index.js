@@ -1,4 +1,4 @@
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'path';
@@ -94,15 +94,33 @@ import {
   getPublicPricing,
 } from './pricingManager.js';
 import { registerAdminRoutes } from './adminRoutes.js';
-
-dotenv.config();
+import { assertSecretsConfigured, createRateLimiter, requireAdmin } from './security.js';
+import { AI_API_KEY, AI_BASE_URL, AI_MODEL } from './runtimeConfig.js';
+import {
+  closeOrder,
+  createOrder,
+  applyCredits,
+  fulfilOrder,
+  getMembership,
+  getOrder,
+  listLedger,
+  listOrdersByUser,
+  listProducts,
+} from './billing.js';
+import {
+  buildPaymentUrl,
+  isAlipayConfigured,
+  loadAlipayConfig,
+  validateNotify,
+} from './payment/alipay.js';
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || process.env.ADMIN_VOUCHER_PASSWORD || 'change-this-password';
 
-const DEFAULT_API_BASE_URL = process.env.API_BASE_URL || 'https://api.openai.com/v1';
-const DEFAULT_API_KEY = process.env.API_KEY || ''; // 需要在 .env 中配置
-const DEFAULT_MODEL = process.env.DEFAULT_MODEL || 'gemini-3-pro-preview';
+const DEFAULT_API_BASE_URL = AI_BASE_URL;
+const DEFAULT_API_KEY = AI_API_KEY;
+const DEFAULT_MODEL = AI_MODEL;
 
 // 模型降级列表：当主模型失败时依次尝试
 const FALLBACK_MODELS = [
@@ -113,11 +131,36 @@ const FREE_INIT_POINTS = process.env.FREE_INIT_POINTS ? parseInt(process.env.FRE
 const COST_PER_ANALYSIS = process.env.COST_PER_ANALYSIS ? parseInt(process.env.COST_PER_ANALYSIS, 10) : 50;
 const EMAIL_BINDING_REWARD = process.env.EMAIL_BINDING_REWARD ? parseInt(process.env.EMAIL_BINDING_REWARD, 10) : 1000;
 const EMAIL_SUBSCRIPTION_REWARD = process.env.EMAIL_SUBSCRIPTION_REWARD ? parseInt(process.env.EMAIL_SUBSCRIPTION_REWARD, 10) : 1000;
+const ORDER_TTL_MINUTES = parseInt(process.env.ORDER_TTL_MINUTES || '30', 10);
+const ALIPAY_CONFIG = loadAlipayConfig();
+
+assertSecretsConfigured({
+  jwtSecret: JWT_SECRET,
+  adminPassword: ADMIN_PASSWORD,
+  isProduction: process.env.NODE_ENV === 'production',
+});
 
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
+
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: parseInt(process.env.AUTH_RATE_LIMIT || '30', 10),
+});
+const analyzeLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: parseInt(process.env.ANALYZE_RATE_LIMIT || '30', 10),
+  message: '分析请求较多，请稍后再试。',
+});
+const adminLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: parseInt(process.env.ADMIN_RATE_LIMIT || '120', 10),
+});
+
+// Every current and future /api/admin route is protected in one place.
+app.use('/api/admin', adminLimiter, requireAdmin(ADMIN_PASSWORD));
 
 const authCookieOptions = {
   httpOnly: true,
@@ -141,14 +184,18 @@ const getAuthedUser = (req) => {
   }
 };
 
-app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/health', (_req, res) => res.json({
+  ok: true,
+  ai: Boolean(DEFAULT_API_KEY),
+  payment: isAlipayConfigured(ALIPAY_CONFIG),
+}));
 
 // 站点配置 API - 返回前端可用的站点配置
 app.get('/api/site-config', (_req, res) => {
   res.json(getPublicSiteConfig());
 });
 
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   const email = sanitizeEmail(req.body?.email);
   const password = String(req.body?.password || '');
   if (!email || !password || password.length < 6) return res.status(400).json({ error: 'INVALID_INPUT' });
@@ -168,7 +215,7 @@ app.post('/api/auth/register', async (req, res) => {
   return res.json({ user: { id: user.id, email: user.email, points: user.points } });
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   const email = sanitizeEmail(req.body?.email);
   const password = String(req.body?.password || '');
   if (!email || !password) return res.status(400).json({ error: 'INVALID_INPUT' });
@@ -229,7 +276,7 @@ app.get('/api/history/:id', requireAuth(JWT_SECRET), (req, res) => {
 });
 
 // 新增流式分析端点 (原版单模型)
-app.post('/api/analyze-stream', async (req, res) => {
+app.post('/api/analyze-stream', analyzeLimiter, async (req, res) => {
   const body = req.body || {};
   const useCustomApi = Boolean(body.useCustomApi);
 
@@ -254,7 +301,7 @@ app.post('/api/analyze-stream', async (req, res) => {
 });
 
 // 新增并行分析端点 (6个Agent并行 + 缓存)
-app.post('/api/analyze-parallel', async (req, res) => {
+app.post('/api/analyze-parallel', analyzeLimiter, async (req, res) => {
   const body = req.body || {};
   const useCustomApi = Boolean(body.useCustomApi);
 
@@ -280,7 +327,7 @@ app.post('/api/analyze-parallel', async (req, res) => {
 
 // 新增统一分析端点 (单Agent模式 + 缓存)
 // 优势：API调用次数减少83%（6次→1次），成本显著降低
-app.post('/api/analyze-unified', async (req, res) => {
+app.post('/api/analyze-unified', analyzeLimiter, async (req, res) => {
   const body = req.body || {};
   const useCustomApi = Boolean(body.useCustomApi);
 
@@ -315,7 +362,7 @@ app.get('/api/cache/stats', (req, res) => {
   }
 });
 
-app.post('/api/analyze', async (req, res) => {
+app.post('/api/analyze', analyzeLimiter, async (req, res) => {
   const body = req.body || {};
   const useCustomApi = Boolean(body.useCustomApi);
 
@@ -613,9 +660,9 @@ app.post('/api/analyze', async (req, res) => {
 
     if (info) {
       // 已登录用户：扣除积分并保存到账户
-      const newPoints = Math.max(0, info.user.points - COST_PER_ANALYSIS);
-      updateUserPoints(info.user.id, newPoints);
-      cost = COST_PER_ANALYSIS;
+      const debit = applyCredits({ userId: info.user.id, delta: -COST_PER_ANALYSIS, reason: 'analysis' });
+      const newPoints = debit.balance;
+      cost = debit.applied ? COST_PER_ANALYSIS : 0;
 
       saveAnalysis({
         id: analysisId,
@@ -1097,15 +1144,8 @@ app.get('/api/share/history', requireAuth(JWT_SECRET), (req, res) => {
 // ============ 点券兑换 API ============
 
 // POST /api/admin/voucher/generate - 管理员生成兑换码
-const ADMIN_VOUCHER_PASSWORD = process.env.ADMIN_VOUCHER_PASSWORD || 'change-this-password';
-
 app.post('/api/admin/voucher/generate', (req, res) => {
   const { password, points } = req.body;
-
-  // 验证密码
-  if (password !== ADMIN_VOUCHER_PASSWORD) {
-    return res.status(403).json({ error: 'INVALID_PASSWORD', message: '密码错误' });
-  }
 
   // 验证点数
   const pointsNum = parseInt(points, 10);
@@ -3008,8 +3048,104 @@ app.get('/api/public/pricing', (req, res) => {
   }
 });
 
+// ============ Products, credits and Alipay orders ============
+
+app.get('/api/products', (_req, res) => res.json({ products: listProducts() }));
+
+app.get('/api/credits', requireAuth(JWT_SECRET), (req, res) => {
+  const user = getUserById(req.auth.sub);
+  return res.json({
+    balance: user?.points || 0,
+    membership: getMembership(req.auth.sub),
+    ledger: listLedger(req.auth.sub, 50),
+  });
+});
+
+app.post('/api/orders', authLimiter, requireAuth(JWT_SECRET), (req, res) => {
+  if (!isAlipayConfigured(ALIPAY_CONFIG)) {
+    return res.status(503).json({ error: 'PAYMENT_NOT_CONFIGURED', message: '支付尚未配置。' });
+  }
+  try {
+    const now = new Date();
+    const order = createOrder({ userId: req.auth.sub, productId: req.body?.productId, now });
+    const expiresAt = new Date(now.getTime() + ORDER_TTL_MINUTES * 60_000);
+    const payUrl = buildPaymentUrl({
+      config: ALIPAY_CONFIG,
+      method: req.body?.channel === 'wap' ? 'alipay.trade.wap.pay' : 'alipay.trade.page.pay',
+      outTradeNo: order.id,
+      amountCents: order.amount_cents,
+      subject: order.productName,
+      timeExpire: expiresAt.toISOString().replace('T', ' ').slice(0, 19),
+      now,
+    });
+    return res.json({ outTradeNo: order.id, amount: order.amount.toFixed(2), payUrl });
+  } catch (error) {
+    if (error.message === 'unknown product') {
+      return res.status(400).json({ error: 'UNKNOWN_PRODUCT', message: '套餐不存在。' });
+    }
+    console.error('创建订单失败:', error);
+    return res.status(500).json({ error: 'ORDER_CREATE_FAILED', message: '创建订单失败。' });
+  }
+});
+
+app.get('/api/orders', requireAuth(JWT_SECRET), (req, res) =>
+  res.json({ orders: listOrdersByUser(req.auth.sub, Math.min(parseInt(req.query.limit, 10) || 20, 100)) }));
+
+app.get('/api/orders/:outTradeNo', requireAuth(JWT_SECRET), (req, res) => {
+  const order = getOrder(req.params.outTradeNo);
+  if (!order || order.user_id !== req.auth.sub) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+  return res.json({ order });
+});
+
+app.post('/api/orders/:outTradeNo/close', requireAuth(JWT_SECRET), (req, res) => {
+  const order = getOrder(req.params.outTradeNo);
+  if (!order || order.user_id !== req.auth.sub) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+  return res.json({ closed: closeOrder(req.params.outTradeNo) });
+});
+
+const alipayForm = express.urlencoded({ extended: false });
+app.post('/api/payment/alipay/notify', alipayForm, (req, res) => {
+  const notify = req.body || {};
+  const order = notify.out_trade_no ? getOrder(notify.out_trade_no) : null;
+  const archive = (verified, reason) => getDb().prepare(`
+    INSERT INTO payment_notifications
+      (out_trade_no, trade_no, trade_status, verified, reason, payload, received_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    notify.out_trade_no || null,
+    notify.trade_no || null,
+    notify.trade_status || null,
+    verified ? 1 : 0,
+    reason,
+    JSON.stringify(notify),
+    new Date().toISOString(),
+  );
+
+  try {
+    const validation = validateNotify({ notify, order, config: ALIPAY_CONFIG });
+    if (!validation.ok) {
+      archive(false, validation.reason);
+      return res.type('text/plain').send('failure');
+    }
+    const result = fulfilOrder({ outTradeNo: notify.out_trade_no, tradeNo: notify.trade_no });
+    archive(true, result.fulfilled ? 'FULFILLED' : 'DUPLICATE');
+    return res.type('text/plain').send('success');
+  } catch (error) {
+    archive(false, `ERROR:${error.message}`);
+    console.error('支付宝通知处理失败:', error);
+    return res.status(500).type('text/plain').send('failure');
+  }
+});
+
+app.get('/api/payment/alipay/return', (req, res) =>
+  res.redirect(`/profile?order=${encodeURIComponent(String(req.query.out_trade_no || ''))}`));
+
 // Register Admin Routes
-registerAdminRoutes(app);
+registerAdminRoutes(app, ADMIN_PASSWORD);
+
+// AdminLayout uses this lightweight endpoint to verify the password before
+// exposing the navigation shell.
+app.get('/api/admin/session', (_req, res) => res.json({ ok: true }));
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

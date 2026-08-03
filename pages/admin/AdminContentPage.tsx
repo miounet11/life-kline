@@ -168,3 +168,5 @@ export const AdminContentPage: React.FC = () => {
     </div>
   );
 };
+
+export default AdminContentPage;

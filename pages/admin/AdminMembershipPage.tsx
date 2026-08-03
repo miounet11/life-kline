@@ -167,3 +167,5 @@ export const AdminMembershipPage: React.FC = () => {
     </div>
   );
 };
+
+export default AdminMembershipPage;

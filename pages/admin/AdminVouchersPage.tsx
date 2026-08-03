@@ -162,3 +162,5 @@ export const AdminVouchersPage: React.FC = () => {
     </div>
   );
 };
+
+export default AdminVouchersPage;

@@ -17,8 +17,6 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const DailyFortunePage = lazy(() => import('./pages/DailyFortunePage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
-const AdminVoucherPage = lazy(() => import('./pages/AdminVoucherPage'));
-const AdminPricingPage = lazy(() => import('./pages/AdminPricingPage'));
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
@@ -228,7 +226,6 @@ const App: React.FC = () => {
   const [isGuest, setIsGuest] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('register');
-  const [showUserMenu, setShowUserMenu] = useState(false);
 
   // History selection state (for LeftNav → HomePage communication)
   const [historyResult, setHistoryResult] = useState<LifeDestinyResult | null>(null);
@@ -321,7 +318,6 @@ const App: React.FC = () => {
     }
     setIsLoggedIn(false);
     setUserInfo(null);
-    setShowUserMenu(false);
   };
 
   // Open login modal
@@ -491,6 +487,8 @@ const App: React.FC = () => {
               </Suspense>
             }
           />
+        </Route>
+
           {/* Admin Routes */}
           <Route path="/admin" element={<Suspense fallback={<PageLoadingFallback />}><AdminLayout /></Suspense>}>
             <Route index element={<Suspense fallback={<PageLoadingFallback />}><AdminDashboard /></Suspense>} />
@@ -503,7 +501,6 @@ const App: React.FC = () => {
             <Route path="payments" element={<Suspense fallback={<PageLoadingFallback />}><AdminPaymentsPage /></Suspense>} />
             <Route path="system" element={<Suspense fallback={<PageLoadingFallback />}><AdminSystemPage /></Suspense>} />
           </Route>
-        </Route>
       </Routes>
       </SidebarProvider>
     </BrowserRouter>

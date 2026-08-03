@@ -18,6 +18,9 @@ const AdminUsersPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [pointsDelta, setPointsDelta] = useState('');
+  const [adjustReason, setAdjustReason] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -45,6 +48,34 @@ const AdminUsersPage: React.FC = () => {
     e.preventDefault();
     setPage(1);
     fetchUsers();
+  };
+
+  const handleAdjustPoints = async () => {
+    if (!selectedUser) return;
+    const delta = Number(pointsDelta);
+    if (!Number.isInteger(delta) || delta === 0 || !adjustReason.trim()) return;
+
+    setSaving(true);
+    try {
+      const password = sessionStorage.getItem('admin_password') || '';
+      const response = await fetch(`/api/admin/users/${selectedUser.id}/points`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Password': password,
+        },
+        body: JSON.stringify({ delta, reason: adjustReason.trim() }),
+      });
+      if (!response.ok) throw new Error('调整积分失败');
+      setSelectedUser(null);
+      setPointsDelta('');
+      setAdjustReason('');
+      await fetchUsers();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : '调整积分失败');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -140,16 +171,18 @@ const AdminUsersPage: React.FC = () => {
               </div>
               <div className="admin-form-group">
                 <label>增减积分 (+/-)</label>
-                <input type="number" className="admin-input" placeholder="例如: 100 或 -50" />
+                <input type="number" className="admin-input" value={pointsDelta} onChange={(event) => setPointsDelta(event.target.value)} placeholder="例如: 100 或 -50" />
               </div>
               <div className="admin-form-group">
                 <label>操作原因</label>
-                <input type="text" className="admin-input" placeholder="请输入原因" />
+                <input type="text" className="admin-input" value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} placeholder="请输入原因" />
               </div>
             </div>
             <div className="admin-modal-footer">
               <button className="admin-btn" onClick={() => setSelectedUser(null)}>取消</button>
-              <button className="admin-btn admin-btn-primary">确认修改</button>
+              <button className="admin-btn admin-btn-primary" disabled={saving || !pointsDelta || !adjustReason.trim()} onClick={handleAdjustPoints}>
+                {saving ? '保存中…' : '确认修改'}
+              </button>
             </div>
           </div>
         </div>

@@ -8,10 +8,12 @@ import {
 } from './database.js';
 import { BAZI_SYSTEM_INSTRUCTION, buildUserPrompt } from './prompt.js';
 import { calculateLifeTimeline } from './baziCalculator.js';
+import { AI_API_KEY, AI_BASE_URL, AI_MODEL } from './runtimeConfig.js';
+import { applyCredits } from './billing.js';
 
-const DEFAULT_API_BASE_URL = process.env.API_BASE_URL || 'https://api.openai.com/v1';
-const DEFAULT_API_KEY = process.env.API_KEY || ''; // 需要在 .env 中配置
-const DEFAULT_MODEL = process.env.DEFAULT_MODEL || 'gemini-3-pro-preview';
+const DEFAULT_API_BASE_URL = AI_BASE_URL;
+const DEFAULT_API_KEY = AI_API_KEY;
+const DEFAULT_MODEL = AI_MODEL;
 
 // 备选模型列表 - 用于并发请求和降级
 const ALL_MODELS = [
@@ -393,9 +395,9 @@ export const handleAnalyzeStream = async (req, res) => {
     const analysisId = nanoid();
 
     if (info) {
-      const newPoints = Math.max(0, info.user.points - COST_PER_ANALYSIS);
-      updateUserPoints(info.user.id, newPoints);
-      cost = COST_PER_ANALYSIS;
+      const debit = applyCredits({ userId: info.user.id, delta: -COST_PER_ANALYSIS, reason: 'analysis' });
+      const newPoints = debit.balance;
+      cost = debit.applied ? COST_PER_ANALYSIS : 0;
 
       saveAnalysis({
         id: analysisId,

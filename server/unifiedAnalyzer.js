@@ -6,9 +6,10 @@
 import fetch from 'node-fetch';
 import { nanoid } from 'nanoid';
 import { generateFallbackKLine } from './baziCalculator.js';
+import { AI_API_KEY, AI_BASE_URL } from './runtimeConfig.js';
 
-const DEFAULT_API_BASE_URL = process.env.API_BASE_URL || 'https://api.openai.com/v1';
-const DEFAULT_API_KEY = process.env.API_KEY || '';
+const DEFAULT_API_BASE_URL = AI_BASE_URL;
+const DEFAULT_API_KEY = AI_API_KEY;
 
 // 统一模型配置 - 优先使用性价比高的模型
 const UNIFIED_MODEL = 'gemini-3-pro-preview';

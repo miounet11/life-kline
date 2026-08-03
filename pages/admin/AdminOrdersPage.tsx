@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface OrderStats {
   today: number;
@@ -71,20 +71,20 @@ const AdminOrdersPage: React.FC = () => {
     <div>
       <div className="admin-grid-4">
         <div className="admin-stat-card">
-          <div className="admin-stat-label">今日收入 (元)</div>
-          <div className="admin-stat-value">{((stats?.today || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+          <div className="admin-stat-label">今日积分消耗</div>
+          <div className="admin-stat-value">{(stats?.today || 0).toLocaleString()}</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-label">本周收入 (元)</div>
-          <div className="admin-stat-value">{((stats?.week || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+          <div className="admin-stat-label">本周积分消耗</div>
+          <div className="admin-stat-value">{(stats?.week || 0).toLocaleString()}</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-label">本月收入 (元)</div>
-          <div className="admin-stat-value">{((stats?.month || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+          <div className="admin-stat-label">本月积分消耗</div>
+          <div className="admin-stat-value">{(stats?.month || 0).toLocaleString()}</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-label">总计收入 (元)</div>
-          <div className="admin-stat-value">{((stats?.total || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+          <div className="admin-stat-label">累计积分消耗</div>
+          <div className="admin-stat-value">{(stats?.total || 0).toLocaleString()}</div>
         </div>
       </div>
 

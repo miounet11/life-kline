@@ -2,35 +2,63 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, Users, Receipt, DollarSign, 
-  Ticket, Crown, FileText, CreditCard, Settings, Menu, X
+  Ticket, Crown, FileText, CreditCard, Settings, Menu
 } from 'lucide-react';
 import '../../styles/admin.css';
 
 const AdminLayout: React.FC = () => {
   const [password, setPassword] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
+  const [loginError, setLoginError] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
     const savedPassword = sessionStorage.getItem('admin_password');
-    if (savedPassword) {
-      setIsAuthenticated(true);
+    if (!savedPassword) {
+      setIsChecking(false);
+      return;
     }
+
+    fetch('/api/admin/session', {
+      headers: { 'X-Admin-Password': savedPassword },
+    }).then((response) => {
+      if (response.ok) {
+        setIsAuthenticated(true);
+      } else {
+        sessionStorage.removeItem('admin_password');
+      }
+    }).finally(() => setIsChecking(false));
   }, []);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password) {
+    if (!password) return;
+
+    setIsChecking(true);
+    setLoginError('');
+    try {
+      const response = await fetch('/api/admin/session', {
+        headers: { 'X-Admin-Password': password },
+      });
+      if (!response.ok) {
+        setLoginError(response.status === 503 ? '请先在服务器配置后台密码' : '后台密码错误');
+        return;
+      }
       sessionStorage.setItem('admin_password', password);
       setIsAuthenticated(true);
+    } catch {
+      setLoginError('暂时无法连接后台服务');
+    } finally {
+      setIsChecking(false);
     }
   };
 
   const menuItems = [
     { path: '/admin', label: '仪表盘', icon: LayoutDashboard },
     { path: '/admin/users', label: '用户管理', icon: Users },
-    { path: '/admin/orders', label: '订单收入', icon: Receipt },
+    { path: '/admin/orders', label: '分析记录', icon: Receipt },
     { path: '/admin/pricing', label: '定价管理', icon: DollarSign },
     { path: '/admin/vouchers', label: '优惠券', icon: Ticket },
     { path: '/admin/membership', label: '会员管理', icon: Crown },
@@ -41,6 +69,10 @@ const AdminLayout: React.FC = () => {
 
   const currentMenu = menuItems.find(item => item.path === location.pathname);
   const pageTitle = currentMenu?.label || '管理后台';
+
+  if (isChecking && !isAuthenticated) {
+    return <div className="admin-login-wrapper"><div className="admin-card admin-login-card">正在验证后台身份…</div></div>;
+  }
 
   if (!isAuthenticated) {
     return (
@@ -59,7 +91,8 @@ const AdminLayout: React.FC = () => {
                 autoFocus
               />
             </div>
-            <button type="submit" className="admin-btn admin-btn-primary" style={{ width: '100%', marginTop: '8px' }}>
+            {loginError && <p className="admin-error" role="alert">{loginError}</p>}
+            <button type="submit" disabled={isChecking} className="admin-btn admin-btn-primary" style={{ width: '100%', marginTop: '8px' }}>
               Login
             </button>
           </form>

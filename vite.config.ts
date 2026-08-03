@@ -4,6 +4,8 @@ import { visualizer } from 'rollup-plugin-visualizer';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const base = mode === 'life-preview' ? '/life-preview/' : '/';
+
   return {
     plugins: [
       react(),
@@ -16,7 +18,7 @@ export default defineConfig(({ mode }) => {
           })]
         : [])
     ],
-    base: '/',
+    base,
     server: {
       proxy: {
         '/api': 'http://localhost:3000',

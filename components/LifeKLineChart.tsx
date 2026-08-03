@@ -349,30 +349,8 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
   }
 
   return (
-    <div className="w-full h-[380px] sm:h-[500px] lg:h-[650px] bg-white p-2 sm:p-4 md:p-6 rounded-xl border border-gray-200 shadow-sm relative">
-      {/* Header with Legend */}
-      <div className="mb-4 flex flex-wrap justify-between items-center px-2 gap-2">
-        <h3 className="text-lg sm:text-xl font-bold text-gray-800 font-serif-sc">人生流年大运K线图</h3>
-        <div className="flex flex-wrap gap-1.5 sm:gap-2 md:gap-4 text-[10px] sm:text-xs font-medium">
-          <span className="flex items-center text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
-            <div className="w-2 h-2 bg-emerald-500 mr-2 rounded-full"></div> 吉运 (涨)
-          </span>
-          <span className="flex items-center text-rose-700 bg-rose-50 px-2 py-1 rounded">
-            <div className="w-2 h-2 bg-rose-500 mr-2 rounded-full"></div> 凶运 (跌)
-          </span>
-          <span className="flex items-center text-indigo-600 bg-indigo-50 px-2 py-1 rounded">
-            <div className="w-3 h-0.5 bg-indigo-400 mr-2"></div> MA5
-          </span>
-          <span className="flex items-center text-amber-600 bg-amber-50 px-2 py-1 rounded">
-            <div className="w-3 h-0.5 bg-amber-400 mr-2"></div> MA10
-          </span>
-          <span className="flex items-center text-amber-700 bg-amber-50 px-2 py-1 rounded">
-            <div className="w-2 h-2 bg-amber-500 mr-1.5 rotate-45 shrink-0"></div> 锚点
-          </span>
-        </div>
-      </div>
-
-      <ResponsiveContainer width="100%" height="85%">
+    <div className="w-full h-[360px] sm:h-[480px] lg:h-[600px] bg-white/80 p-1 sm:p-2 md:p-3 rounded-lg relative">
+      <ResponsiveContainer width="100%" height="96%">
         <ComposedChart
           data={transformedData}
           margin={{ top: 20, right: 8, left: -5, bottom: 45 }}
@@ -529,11 +507,6 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
 
         </ComposedChart>
       </ResponsiveContainer>
-
-      {/* Instruction hint */}
-      <p className="text-center text-[10px] sm:text-xs text-gray-400 mt-1">
-        拖动底部滑块可缩放查看 · 点击任意K线柱查看该年详情
-      </p>
     </div>
   );
 };

@@ -282,16 +282,12 @@ const ExperienceChartPage: React.FC = () => {
           <div className="experience-hero-copy">
             <span className="experience-kicker">不是流水账，是你走过的趋势</span>
             <h1>把一生的<br /><em>起落与转折</em><br />画成一张图</h1>
-            <p>沿用原来的人生 K 线逻辑，再加入你亲自记录的重要经历。生辰决定底图，真实经历校准走势，一眼看见自己的高点、低谷和转折。</p>
+            <p>用生辰与真实经历，生成属于你的人生K线图。</p>
             <div className="experience-hero-actions">
               <a href="#create" className="experience-primary">生成我的经验图 <ArrowRight size={18} /></a>
               <button type="button" onClick={fillExample} className="experience-secondary" aria-label="填充示例数据">先看示例</button>
             </div>
-            <div className="experience-proof-row">
-              <span><b>01</b> 四柱、五行与喜用神</span>
-              <span><b>02</b> 真实经历锚点</span>
-              <span><b>03</b> 100年K线</span>
-            </div>
+
           </div>
           <div className="experience-hero-chart" aria-hidden="true">
             <div className="experience-chart-grid" />
@@ -311,21 +307,20 @@ const ExperienceChartPage: React.FC = () => {
                 </g>
               ))}
             </svg>
-            <div className="experience-floating-note note-one"><small>转折点</small><b>重新选择方向</b></div>
-            <div className="experience-floating-note note-two"><small>上升段</small><b>经验开始复利</b></div>
+
           </div>
         </section>
 
         <section id="create" className="experience-create-section">
           <div className="experience-section-heading">
             <span>CREATE YOUR CHART</span>
-            <h2>先写下坐标，再标记经历</h2>
-            <p>出生信息用于计算原始人生 K 线；你写下的经历会成为图上的真实锚点。</p>
+            <h2>填写信息</h2>
+            <p>出生信息用于计算K线，经历是可选锚点。</p>
           </div>
 
           <form onSubmit={handleGenerate} className="experience-form">
             <div className="experience-form-block">
-              <div className="experience-form-title"><span>1</span><div><h3>个人坐标</h3><p>沿用原站的基本输入逻辑</p></div></div>
+              <div className="experience-form-title"><span>1</span><div><h3>个人坐标</h3><p>基本信息</p></div></div>
               <div className="experience-field-grid">
                 <label><span>姓名</span><input value={input.name} onChange={event => setInput({ ...input, name: event.target.value })} placeholder="请输入姓名" /></label>
                 <label><span>性别</span><select value={input.gender} onChange={event => setInput({ ...input, gender: event.target.value as Gender })}><option value={Gender.MALE}>男</option><option value={Gender.FEMALE}>女</option></select></label>
@@ -337,7 +332,7 @@ const ExperienceChartPage: React.FC = () => {
 
             <div className="experience-form-block">
               <div className="experience-form-title experience-form-title-row">
-                <div className="flex items-center gap-3"><span>2</span><div><h3>重要经历</h3><p>可选；写得越真实，曲线越像你</p></div></div>
+                <div className="flex items-center gap-3"><span>2</span><div><h3>重要经历</h3><p>可选</p></div></div>
                 <button type="button" className="experience-add-button" onClick={() => setInput(previous => ({ ...previous, experiences: [...previous.experiences, createExperience()] }))}><CirclePlus size={16} /> 添加经历</button>
               </div>
 
@@ -367,7 +362,7 @@ const ExperienceChartPage: React.FC = () => {
 
             {error && <div className="experience-error">{error}</div>}
             <div className="experience-submit-row">
-              <div><Sparkles size={18} /><span>自动计算四柱、大运与100年趋势，经历会直接校准对应年份。</span></div>
+              <div><Sparkles size={18} /><span>自动计算四柱与100年走势</span></div>
               <button type="submit" className="experience-generate" disabled={loading} aria-label="生成人生K线图">{loading ? <><Loader2 size={18} className="animate-spin" /> 正在计算四柱与K线...</> : <><LineChart size={18} /> 生成人生K线图</>}</button>
             </div>
           </form>
@@ -382,7 +377,7 @@ const ExperienceChartPage: React.FC = () => {
             </div>
 
             <div className="experience-report-head">
-              <div><span>MY LIFE EXPERIENCE K-LINE</span><h2>{input.name ? `${input.name}的人生经验图` : '我的人生经验图'}</h2><p>生辰底图 × {result.recordedExperiences.length} 个真实经历锚点</p></div>
+              <div><span>MY LIFE EXPERIENCE K-LINE</span><h2>{input.name ? `${input.name}的人生经验图` : '我的人生经验图'}</h2><p>{result.recordedExperiences.length} 个经历锚点</p></div>
               <div className="experience-current-score"><small>当前指数</small><b className={scoreTone(result.currentPoint.score)}>{result.currentPoint.score}</b><span>{pointLabel(result.currentPoint)}</span></div>
             </div>
 
@@ -421,7 +416,7 @@ const ExperienceChartPage: React.FC = () => {
             )}
 
             <div className="experience-chart-shell">
-              <div className="experience-chart-title"><div><h3>人生K线</h3><p>绿柱为上升，红柱为回落；拖动底部范围可查看不同阶段</p></div><div className="experience-chart-legend"><span><i className="up" />上升</span><span><i className="down" />回落</span></div></div>
+              <div className="experience-chart-title"><div><h3>人生K线</h3><p>点击K线柱查看详情</p></div><div className="experience-chart-legend"><span><i className="up" />上升</span><span><i className="down" />回落</span></div></div>
               <Suspense fallback={<div className="experience-chart-loading"><Loader2 className="animate-spin" /> 图表加载中</div>}>
                 <LifeKLineChart data={result.chartData} currentAge={result.currentAge} onYearClick={handleYearClick} />
               </Suspense>
@@ -435,7 +430,7 @@ const ExperienceChartPage: React.FC = () => {
             </div>
 
             <div className="experience-stage-guide">
-              <div className="experience-chart-title"><div><h3>人生阶段K线</h3><p>把命盘底图、真实经历与100年走势拆成四个最容易看懂的阶段坐标</p></div></div>
+              <div className="experience-chart-title"><div><h3>人生阶段K线</h3><p>四个关键阶段</p></div></div>
               <div>
                 <article><span>开盘</span><b>{input.birthDate.slice(0, 4)}年 · {result.profile.pillars[0]}</b><p>以出生四柱为人生K线的基础坐标。</p></article>
                 <article><span>高点</span><b>{pointLabel(result.peakPoint)}</b><p>已走过区间指数最高为 {result.peakPoint.score}。</p></article>
@@ -451,7 +446,7 @@ const ExperienceChartPage: React.FC = () => {
               </div>
             )}
 
-            {result.recordedExperiences.length > 0 && <div className="experience-timeline"><div className="experience-chart-title"><div><h3>我的经历锚点</h3><p>这些真实事件已经改变对应年份及前后阶段的走势</p></div></div>{result.recordedExperiences.map(item => <article key={item.id}><time>{item.year}</time><span className={item.impact > 0 ? 'rise' : item.impact < 0 ? 'fall' : 'turn'} /><div><b>{item.title}</b><small>{item.category} · {impactOptions.find(option => option.value === item.impact)?.label}</small>{item.note && <p>{item.note}</p>}</div></article>)}</div>}
+            {result.recordedExperiences.length > 0 && <div className="experience-timeline"><div className="experience-chart-title"><div><h3>我的经历锚点</h3><p>已标记的经历</p></div></div>{result.recordedExperiences.map(item => <article key={item.id}><time>{item.year}</time><span className={item.impact > 0 ? 'rise' : item.impact < 0 ? 'fall' : 'turn'} /><div><b>{item.title}</b><small>{item.category} · {impactOptions.find(option => option.value === item.impact)?.label}</small>{item.note && <p>{item.note}</p>}</div></article>)}</div>}
           </section>
         )}
       </main>

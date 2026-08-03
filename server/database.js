@@ -2,12 +2,13 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import 'dotenv/config';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DATA_DIR = path.join(__dirname, 'data');
-const DB_PATH = path.join(DATA_DIR, 'lifekline.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'lifekline.db');
+const DATA_DIR = path.dirname(DB_PATH);
 
 // 确保数据目录存在
 if (!fs.existsSync(DATA_DIR)) {
@@ -413,6 +414,71 @@ const initDatabase = () => {
     )
   `);
 
+  // 会员表
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS memberships (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      plan_type TEXT NOT NULL CHECK (plan_type IN ('monthly', 'yearly')),
+      price_paid REAL DEFAULT 0,
+      started_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      status TEXT DEFAULT 'active' CHECK (status IN ('active', 'expired', 'cancelled')),
+      granted_by TEXT,
+      reason TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  // 支付表
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      order_type TEXT NOT NULL CHECK (order_type IN ('points', 'membership')),
+      amount REAL NOT NULL,
+      currency TEXT DEFAULT 'CNY',
+      payment_method TEXT,
+      transaction_id TEXT,
+      status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed', 'refunded')),
+      metadata TEXT,
+      created_at TEXT NOT NULL,
+      paid_at TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  // 积分流水：保留每一次购买、消耗、退款和人工调整的原因。
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS credit_ledger (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      delta INTEGER NOT NULL,
+      balance_after INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      ref TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_credit_ledger_user ON credit_ledger(user_id, id DESC);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_credit_ledger_ref
+      ON credit_ledger(user_id, reason, ref) WHERE ref IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS payment_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      out_trade_no TEXT,
+      trade_no TEXT,
+      trade_status TEXT,
+      verified INTEGER NOT NULL DEFAULT 0,
+      reason TEXT,
+      payload TEXT NOT NULL,
+      received_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_payment_notifications_order
+      ON payment_notifications(out_trade_no, received_at DESC);
+  `);
+
   // 创建索引
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -466,6 +532,11 @@ const initDatabase = () => {
 
     -- 积分套餐索引
     CREATE INDEX IF NOT EXISTS idx_packages_order ON point_packages(display_order);
+
+    -- 会员和支付索引
+    CREATE INDEX IF NOT EXISTS idx_memberships_user_id ON memberships(user_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(user_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_created_at ON payments(created_at);
   `);
 
   // 名人案例表新增字段 (Schema Migration)
@@ -2038,4 +2109,3 @@ export const cleanupExpiredTokens = () => {
   const result = stmt.run(new Date().toISOString());
   return result.changes;
 };
-

@@ -4,9 +4,10 @@
  */
 import fetch from 'node-fetch';
 import { AGENT_CELEBRITY_ANALYSIS_PROMPT } from './agentPrompts.js';
+import { AI_API_KEY, AI_BASE_URL } from './runtimeConfig.js';
 
-const DEFAULT_API_BASE_URL = process.env.API_BASE_URL || 'https://api.openai.com/v1';
-const DEFAULT_API_KEY = process.env.API_KEY || ''; // 需要在 .env 中配置
+const DEFAULT_API_BASE_URL = AI_BASE_URL;
+const DEFAULT_API_KEY = AI_API_KEY;
 
 // 名人分析使用的模型 - 需要高质量输出
 const CELEBRITY_ANALYSIS_MODEL = 'grok-4';

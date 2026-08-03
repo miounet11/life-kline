@@ -7,6 +7,7 @@ import { LifeDestinyResult, UserInput } from './types';
 
 // Lazy load page components
 const HomePage = lazy(() => import('./pages/HomePage'));
+const ExperienceChartPage = lazy(() => import('./pages/ExperienceChartPage'));
 const KnowledgeHub = lazy(() => import('./pages/KnowledgeHub'));
 const KnowledgeArticle = lazy(() => import('./pages/KnowledgeArticle'));
 const CasesLibrary = lazy(() => import('./pages/CasesLibrary'));
@@ -16,8 +17,16 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const DailyFortunePage = lazy(() => import('./pages/DailyFortunePage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
-const AdminVoucherPage = lazy(() => import('./pages/AdminVoucherPage'));
-const AdminPricingPage = lazy(() => import('./pages/AdminPricingPage'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
+const AdminPricingPageNew = lazy(() => import('./pages/admin/AdminPricingPage'));
+const AdminVouchersPage = lazy(() => import('./pages/admin/AdminVouchersPage'));
+const AdminMembershipPage = lazy(() => import('./pages/admin/AdminMembershipPage'));
+const AdminContentPage = lazy(() => import('./pages/admin/AdminContentPage'));
+const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
+const AdminSystemPage = lazy(() => import('./pages/admin/AdminSystemPage'));
 
 // Loading fallback
 const PageLoadingFallback = () => (
@@ -209,12 +218,14 @@ const AuthModal: React.FC<{
 };
 
 const App: React.FC = () => {
+  const routerBasename = import.meta.env.BASE_URL === '/'
+    ? undefined
+    : import.meta.env.BASE_URL.replace(/\/$/, '');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userInfo, setUserInfo] = useState<{ email: string; points: number } | null>(null);
   const [isGuest, setIsGuest] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('register');
-  const [showUserMenu, setShowUserMenu] = useState(false);
 
   // History selection state (for LeftNav → HomePage communication)
   const [historyResult, setHistoryResult] = useState<LifeDestinyResult | null>(null);
@@ -241,6 +252,10 @@ const App: React.FC = () => {
 
   // Check auth status
   useEffect(() => {
+    // The repaired experience-chart homepage is fully local and does not need
+    // an account probe. Legacy/member routes keep the existing auth behavior.
+    if (window.location.pathname === import.meta.env.BASE_URL) return;
+
     const checkAuth = async () => {
       try {
         const response = await fetch('/api/auth/me', { credentials: 'include' });
@@ -303,7 +318,6 @@ const App: React.FC = () => {
     }
     setIsLoggedIn(false);
     setUserInfo(null);
-    setShowUserMenu(false);
   };
 
   // Open login modal
@@ -319,7 +333,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <SidebarProvider>
       {/* Auth Modal */}
       <AuthModal
@@ -345,6 +359,14 @@ const App: React.FC = () => {
         >
           <Route
             path="/"
+            element={
+              <Suspense fallback={<PageLoadingFallback />}>
+                <ExperienceChartPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/legacy"
             element={
               <Suspense fallback={<PageLoadingFallback />}>
                 <HomePage
@@ -465,24 +487,20 @@ const App: React.FC = () => {
               </Suspense>
             }
           />
-          {/* Admin Voucher Route */}
-          <Route
-            path="/admin/voucher"
-            element={
-              <Suspense fallback={<PageLoadingFallback />}>
-                <AdminVoucherPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/admin/pricing"
-            element={
-              <Suspense fallback={<PageLoadingFallback />}>
-                <AdminPricingPage />
-              </Suspense>
-            }
-          />
         </Route>
+
+          {/* Admin Routes */}
+          <Route path="/admin" element={<Suspense fallback={<PageLoadingFallback />}><AdminLayout /></Suspense>}>
+            <Route index element={<Suspense fallback={<PageLoadingFallback />}><AdminDashboard /></Suspense>} />
+            <Route path="users" element={<Suspense fallback={<PageLoadingFallback />}><AdminUsersPage /></Suspense>} />
+            <Route path="orders" element={<Suspense fallback={<PageLoadingFallback />}><AdminOrdersPage /></Suspense>} />
+            <Route path="pricing" element={<Suspense fallback={<PageLoadingFallback />}><AdminPricingPageNew /></Suspense>} />
+            <Route path="vouchers" element={<Suspense fallback={<PageLoadingFallback />}><AdminVouchersPage /></Suspense>} />
+            <Route path="membership" element={<Suspense fallback={<PageLoadingFallback />}><AdminMembershipPage /></Suspense>} />
+            <Route path="content" element={<Suspense fallback={<PageLoadingFallback />}><AdminContentPage /></Suspense>} />
+            <Route path="payments" element={<Suspense fallback={<PageLoadingFallback />}><AdminPaymentsPage /></Suspense>} />
+            <Route path="system" element={<Suspense fallback={<PageLoadingFallback />}><AdminSystemPage /></Suspense>} />
+          </Route>
       </Routes>
       </SidebarProvider>
     </BrowserRouter>

@@ -2,6 +2,7 @@
  * API Gateway - 路由层
  * 支持自托管 API 和官方云服务两种模式
  */
+import 'dotenv/config';
 
 // API 运行模式
 export const API_MODE = {
@@ -49,9 +50,9 @@ export function getApiConfig() {
   // 自托管模式
   return {
     mode: API_MODE.SELF_HOSTED,
-    endpoint: process.env.API_BASE_URL || 'https://api.openai.com/v1',
-    apiKey: process.env.API_KEY || '',
-    model: process.env.DEFAULT_MODEL || 'gpt-4',
+    endpoint: process.env.AI_BASE_URL || process.env.API_BASE_URL || 'https://api.openai.com/v1',
+    apiKey: process.env.AI_API_KEY || process.env.API_KEY || '',
+    model: process.env.AI_MODEL || process.env.DEFAULT_MODEL || 'gpt-4',
     timeout: DEFAULT_TIMEOUT
   };
 }

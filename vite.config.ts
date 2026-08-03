@@ -4,17 +4,21 @@ import { visualizer } from 'rollup-plugin-visualizer';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const base = mode === 'life-preview' ? '/life-preview/' : '/';
+
   return {
     plugins: [
       react(),
-      visualizer({
-        open: false,
-        filename: 'dist/stats.html',
-        gzipSize: true,
-        brotliSize: true
-      })
+      ...(mode === 'analyze'
+        ? [visualizer({
+            open: false,
+            filename: 'dist/stats.html',
+            gzipSize: true,
+            brotliSize: true
+          })]
+        : [])
     ],
-    base: '/',
+    base,
     server: {
       proxy: {
         '/api': 'http://localhost:3000',

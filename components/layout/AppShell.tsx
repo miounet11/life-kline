@@ -75,6 +75,14 @@ const AppShell: React.FC<AppShellProps> = ({
   // Check if on homepage
   const isHomepage = location.pathname === '/' || location.pathname === '/home';
 
+  if (isHomepage) {
+    return (
+      <div className="min-h-screen bg-[#f6f2e8]">
+        <Outlet />
+      </div>
+    );
+  }
+
   const handleGenerate = () => {
     navigate('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });

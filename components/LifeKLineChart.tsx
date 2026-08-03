@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   ComposedChart,
   Bar,
@@ -46,7 +46,7 @@ const CustomTooltip = ({ active, payload }: any) => {
     const data = payload[0].payload as KLinePoint;
     const isUp = data.close >= data.open;
     return (
-      <div className="bg-white/95 backdrop-blur-sm p-5 rounded-xl shadow-2xl border border-gray-200 z-50 w-[90vw] max-w-[320px] md:max-w-[400px]">
+      <div className="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-xl shadow-2xl border border-gray-200 z-50 w-[88vw] max-w-[300px] sm:max-w-[320px] md:max-w-[400px]">
         {/* Header */}
         <div className="flex justify-between items-start mb-3 border-b border-gray-100 pb-2">
           <div>
@@ -108,6 +108,7 @@ const GradientCandleShape = (props: any) => {
 
   const isUp = payload.close >= payload.open;
   const isExtreme = payload.score > 90 || payload.score < 10;
+  const hasEvents = payload.events && payload.events.length > 0;
 
   // Use gradient fill
   const fillId = isUp ? 'url(#gradientUp)' : 'url(#gradientDown)';
@@ -135,28 +136,45 @@ const GradientCandleShape = (props: any) => {
   const glowFilter = isExtreme ? 'url(#glowFilter)' : 'none';
 
   return (
-    <g filter={glowFilter}>
-      {/* Wick - made slightly thicker for visibility */}
-      <line
-        x1={center}
-        y1={highY}
-        x2={center}
-        y2={lowY}
-        stroke={strokeColor}
-        strokeWidth={2}
-      />
-      {/* Body with gradient */}
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={renderHeight}
-        fill={fillId}
-        stroke={strokeColor}
-        strokeWidth={1}
-        rx={2}
-        ry={2}
-      />
+    <g>
+      <g filter={glowFilter}>
+        {/* Wick - made slightly thicker for visibility */}
+        <line
+          x1={center}
+          y1={highY}
+          x2={center}
+          y2={lowY}
+          stroke={strokeColor}
+          strokeWidth={2}
+        />
+        {/* Body with gradient */}
+        <rect
+          x={x}
+          y={y}
+          width={width}
+          height={renderHeight}
+          fill={fillId}
+          stroke={strokeColor}
+          strokeWidth={1}
+          rx={2}
+          ry={2}
+        />
+      </g>
+      {hasEvents && (
+        <g className="animate-pulse">
+          <circle cx={center} cy={highY - 12} r="6" fill="#FDE68A" opacity={0.6} filter="blur(2px)" />
+          <rect
+            x={center - 3}
+            y={highY - 15}
+            width={6}
+            height={6}
+            fill="#F59E0B"
+            stroke="#D97706"
+            strokeWidth="1"
+            transform={`rotate(45, ${center}, ${highY - 12})`}
+          />
+        </g>
+      )}
     </g>
   );
 };
@@ -257,8 +275,6 @@ const CrosshairCursor = (props: any) => {
 };
 
 const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYearClick }) => {
-  const [brushDomain, setBrushDomain] = useState<[number, number] | null>(null);
-
   // Calculate Da Yun background zones
   const daYunZones = useMemo<DaYunZone[]>(() => {
     if (!data || data.length === 0) return [];
@@ -333,30 +349,11 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
   }
 
   return (
-    <div className="w-full h-[400px] sm:h-[500px] lg:h-[650px] bg-white p-2 md:p-6 rounded-xl border border-gray-200 shadow-sm relative">
-      {/* Header with Legend */}
-      <div className="mb-4 flex flex-wrap justify-between items-center px-2 gap-2">
-        <h3 className="text-xl font-bold text-gray-800 font-serif-sc">人生流年大运K线图</h3>
-        <div className="flex flex-wrap gap-2 md:gap-4 text-xs font-medium">
-          <span className="flex items-center text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
-            <div className="w-2 h-2 bg-emerald-500 mr-2 rounded-full"></div> 吉运 (涨)
-          </span>
-          <span className="flex items-center text-rose-700 bg-rose-50 px-2 py-1 rounded">
-            <div className="w-2 h-2 bg-rose-500 mr-2 rounded-full"></div> 凶运 (跌)
-          </span>
-          <span className="flex items-center text-indigo-600 bg-indigo-50 px-2 py-1 rounded">
-            <div className="w-3 h-0.5 bg-indigo-400 mr-2"></div> MA5
-          </span>
-          <span className="flex items-center text-amber-600 bg-amber-50 px-2 py-1 rounded">
-            <div className="w-3 h-0.5 bg-amber-400 mr-2"></div> MA10
-          </span>
-        </div>
-      </div>
-
-      <ResponsiveContainer width="100%" height="85%">
+    <div className="w-full h-[360px] sm:h-[480px] lg:h-[600px] bg-white/80 p-1 sm:p-2 md:p-3 rounded-lg relative">
+      <ResponsiveContainer width="100%" height="96%">
         <ComposedChart
           data={transformedData}
-          margin={{ top: 30, right: 10, left: 0, bottom: 50 }}
+          margin={{ top: 20, right: 8, left: -5, bottom: 45 }}
           onClick={(e) => {
             if (e?.activePayload?.[0]?.payload && onYearClick) {
               onYearClick(e.activePayload[0].payload.year);
@@ -500,7 +497,7 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
           {/* Brush for zoom/pan */}
           <Brush
             dataKey="age"
-            height={30}
+            height={26}
             stroke="#6366f1"
             fill="#f5f3ff"
             startIndex={defaultBrushIndex.start}
@@ -510,11 +507,6 @@ const LifeKLineChart: React.FC<LifeKLineChartProps> = ({ data, currentAge, onYea
 
         </ComposedChart>
       </ResponsiveContainer>
-
-      {/* Instruction hint */}
-      <p className="text-center text-xs text-gray-400 mt-1">
-        拖动底部滑块可缩放查看 • 点击K线可查看月度详情
-      </p>
     </div>
   );
 };

@@ -22,6 +22,7 @@ import {
   extractCoreData,
   mergeCachedWithFresh,
 } from './cacheManager.js';
+import { applyCredits } from './billing.js';
 
 const COST_PER_ANALYSIS = process.env.COST_PER_ANALYSIS ? parseInt(process.env.COST_PER_ANALYSIS, 10) : 50;
 
@@ -111,9 +112,9 @@ export const handleUnifiedAnalyzeStream = async (req, res) => {
       let isGuest = false;
 
       if (authedInfo) {
-        const newPoints = Math.max(0, authedInfo.user.points - COST_PER_ANALYSIS);
-        updateUserPoints(authedInfo.user.id, newPoints);
-        cost = COST_PER_ANALYSIS;
+        const debit = applyCredits({ userId: authedInfo.user.id, delta: -COST_PER_ANALYSIS, reason: 'analysis:cache' });
+        const newPoints = debit.balance;
+        cost = debit.applied ? COST_PER_ANALYSIS : 0;
         user = { id: authedInfo.user.id, email: authedInfo.user.email, points: newPoints };
 
         logEvent('info', '缓存命中分析', { baziHash, cost }, authedInfo.user.id, req.ip);
@@ -265,9 +266,9 @@ export const handleUnifiedAnalyzeStream = async (req, res) => {
     const analysisId = nanoid();
 
     if (authedInfo) {
-      const newPoints = Math.max(0, authedInfo.user.points - COST_PER_ANALYSIS);
-      updateUserPoints(authedInfo.user.id, newPoints);
-      cost = COST_PER_ANALYSIS;
+      const debit = applyCredits({ userId: authedInfo.user.id, delta: -COST_PER_ANALYSIS, reason: 'analysis' });
+      const newPoints = debit.balance;
+      cost = debit.applied ? COST_PER_ANALYSIS : 0;
 
       saveAnalysis({
         id: analysisId,

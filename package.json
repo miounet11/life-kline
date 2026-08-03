@@ -3,6 +3,9 @@
   "private": true,
   "version": "1.0.1",
   "type": "module",
+  "engines": {
+    "node": ">=20 <26"
+  },
   "license": "Apache-2.0",
   "author": "Life-Kline Team",
   "homepage": "https://www.life-kline.com",
@@ -20,6 +23,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "typecheck": "tsc --noEmit",
     "generate-content": "node scripts/generate-content.js",
     "import-content": "node scripts/import-content.js",
     "seed-cases": "node scripts/seed-cases.js",

@@ -413,6 +413,41 @@ const initDatabase = () => {
     )
   `);
 
+  // 会员表
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS memberships (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      plan_type TEXT NOT NULL CHECK (plan_type IN ('monthly', 'yearly')),
+      price_paid REAL DEFAULT 0,
+      started_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      status TEXT DEFAULT 'active' CHECK (status IN ('active', 'expired', 'cancelled')),
+      granted_by TEXT,
+      reason TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  // 支付表
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      order_type TEXT NOT NULL CHECK (order_type IN ('points', 'membership')),
+      amount REAL NOT NULL,
+      currency TEXT DEFAULT 'CNY',
+      payment_method TEXT,
+      transaction_id TEXT,
+      status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed', 'refunded')),
+      metadata TEXT,
+      created_at TEXT NOT NULL,
+      paid_at TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
   // 创建索引
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -466,6 +501,11 @@ const initDatabase = () => {
 
     -- 积分套餐索引
     CREATE INDEX IF NOT EXISTS idx_packages_order ON point_packages(display_order);
+
+    -- 会员和支付索引
+    CREATE INDEX IF NOT EXISTS idx_memberships_user_id ON memberships(user_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(user_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_created_at ON payments(created_at);
   `);
 
   // 名人案例表新增字段 (Schema Migration)

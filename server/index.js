@@ -93,6 +93,7 @@ import {
   batchUpdatePointPackages,
   getPublicPricing,
 } from './pricingManager.js';
+import { registerAdminRoutes } from './adminRoutes.js';
 
 dotenv.config();
 
@@ -3006,6 +3007,9 @@ app.get('/api/public/pricing', (req, res) => {
     return res.status(500).json({ error: 'INTERNAL_ERROR', message: error.message });
   }
 });
+
+// Register Admin Routes
+registerAdminRoutes(app);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

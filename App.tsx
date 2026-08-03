@@ -19,6 +19,16 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const AdminVoucherPage = lazy(() => import('./pages/AdminVoucherPage'));
 const AdminPricingPage = lazy(() => import('./pages/AdminPricingPage'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
+const AdminPricingPageNew = lazy(() => import('./pages/admin/AdminPricingPage'));
+const AdminVouchersPage = lazy(() => import('./pages/admin/AdminVouchersPage'));
+const AdminMembershipPage = lazy(() => import('./pages/admin/AdminMembershipPage'));
+const AdminContentPage = lazy(() => import('./pages/admin/AdminContentPage'));
+const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
+const AdminSystemPage = lazy(() => import('./pages/admin/AdminSystemPage'));
 
 // Loading fallback
 const PageLoadingFallback = () => (
@@ -481,23 +491,18 @@ const App: React.FC = () => {
               </Suspense>
             }
           />
-          {/* Admin Voucher Route */}
-          <Route
-            path="/admin/voucher"
-            element={
-              <Suspense fallback={<PageLoadingFallback />}>
-                <AdminVoucherPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/admin/pricing"
-            element={
-              <Suspense fallback={<PageLoadingFallback />}>
-                <AdminPricingPage />
-              </Suspense>
-            }
-          />
+          {/* Admin Routes */}
+          <Route path="/admin" element={<Suspense fallback={<PageLoadingFallback />}><AdminLayout /></Suspense>}>
+            <Route index element={<Suspense fallback={<PageLoadingFallback />}><AdminDashboard /></Suspense>} />
+            <Route path="users" element={<Suspense fallback={<PageLoadingFallback />}><AdminUsersPage /></Suspense>} />
+            <Route path="orders" element={<Suspense fallback={<PageLoadingFallback />}><AdminOrdersPage /></Suspense>} />
+            <Route path="pricing" element={<Suspense fallback={<PageLoadingFallback />}><AdminPricingPageNew /></Suspense>} />
+            <Route path="vouchers" element={<Suspense fallback={<PageLoadingFallback />}><AdminVouchersPage /></Suspense>} />
+            <Route path="membership" element={<Suspense fallback={<PageLoadingFallback />}><AdminMembershipPage /></Suspense>} />
+            <Route path="content" element={<Suspense fallback={<PageLoadingFallback />}><AdminContentPage /></Suspense>} />
+            <Route path="payments" element={<Suspense fallback={<PageLoadingFallback />}><AdminPaymentsPage /></Suspense>} />
+            <Route path="system" element={<Suspense fallback={<PageLoadingFallback />}><AdminSystemPage /></Suspense>} />
+          </Route>
         </Route>
       </Routes>
       </SidebarProvider>

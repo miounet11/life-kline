@@ -343,14 +343,13 @@ const HomePage: React.FC<HomePageProps> = ({
             {!result && (
               <div className="flex flex-col items-center justify-center min-h-[60vh] gap-8 animate-fade-in">
                 <div className="text-center max-w-2xl">
-                  <div className="inline-flex items-baseline justify-center gap-3 mb-4">
-                    <h2 className="text-4xl md:text-5xl font-black tracking-[0.42em] text-sky-500 pl-[0.42em]">
-                      YEEX
-                    </h2>
-                    <span className="text-sm md:text-base font-bold text-slate-500 tracking-wide">人生K线</span>
-                  </div>
+                  <h2 className="text-4xl md:text-5xl font-serif-sc font-bold mb-6">
+                    <span className="bg-gradient-to-r from-purple-600 via-purple-500 to-golden-400 bg-clip-text text-transparent">
+                      洞悉命运起伏 预见人生轨迹
+                    </span>
+                  </h2>
                   <p className="text-gray-500 text-lg leading-relaxed mb-8">
-                    用生辰、阶段和重要经历，生成一张像股票走势一样的人生节律图。
+                    结合<strong>传统八字命理</strong>与<strong>金融可视化技术</strong>，将您的一生运势绘制成类似股票行情的K线图。
                   </p>
                 </div>
 

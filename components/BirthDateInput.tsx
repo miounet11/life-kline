@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { Solar } from 'lunar-javascript';
 
 interface BirthDateInputProps {
   value: string; // YYYY-MM-DD format
@@ -24,17 +25,34 @@ const ZODIAC_ANIMALS = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', 
 const HEAVENLY_STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 const EARTHLY_BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
-// Get Chinese year info
-const getChineseYearInfo = (year: number) => {
-  const stemIndex = (year - 4) % 10;
-  const branchIndex = (year - 4) % 12;
-  const zodiacIndex = (year - 4) % 12;
-  return {
-    stem: HEAVENLY_STEMS[stemIndex],
-    branch: EARTHLY_BRANCHES[branchIndex],
-    zodiac: ZODIAC_ANIMALS[zodiacIndex],
-    ganZhi: HEAVENLY_STEMS[stemIndex] + EARTHLY_BRANCHES[branchIndex],
-  };
+// Get Chinese year info based on lunar calendar for the given Gregorian date
+const getChineseYearInfo = (year: number, month: number = 1, day: number = 1) => {
+  try {
+    const lunar = Solar.fromYmd(year, month, day).getLunar();
+    const stem = lunar.getYearGan();
+    const branch = lunar.getYearZhi();
+    // lunar-javascript typings may not include getYearShengXiao, fall back safely
+    const shengXiao = (lunar as any).getYearShengXiao?.();
+    const zodiac = typeof shengXiao === 'string' && shengXiao
+      ? shengXiao
+      : ZODIAC_ANIMALS[EARTHLY_BRANCHES.indexOf(branch)];
+    return {
+      stem,
+      branch,
+      zodiac,
+      ganZhi: stem + branch,
+    };
+  } catch (e) {
+    // Fallback to simple Gregorian-based calculation
+    const stemIndex = (year - 4) % 10;
+    const branchIndex = (year - 4) % 12;
+    return {
+      stem: HEAVENLY_STEMS[stemIndex],
+      branch: EARTHLY_BRANCHES[branchIndex],
+      zodiac: ZODIAC_ANIMALS[branchIndex],
+      ganZhi: HEAVENLY_STEMS[stemIndex] + EARTHLY_BRANCHES[branchIndex],
+    };
+  }
 };
 
 // Days in month
@@ -161,7 +179,7 @@ const BirthDateInput: React.FC<BirthDateInputProps> = ({
     return years;
   }, [currentYear]);
 
-  const yearInfo = year ? getChineseYearInfo(year) : null;
+  const yearInfo = year && month && day ? getChineseYearInfo(year, month, day) : null;
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
